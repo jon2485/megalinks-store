@@ -59,6 +59,7 @@ Run the security regression suite after dependency/security changes:
 
 ```
 node tests/security-audit.mjs
+node tests/article-html-safety.mjs
 node tests/gemini-secrets.mjs
 node tests/encryption-key-length.mjs
 node tests/integration.mjs

@@ -814,7 +814,8 @@ if (p[0] === 'cart') {
             // Owner rule: once the admin approved the article, the customer can no longer change it.
             assert(u.role==='admin'||a.status!=='approved','הכתבה אושרה לפרסום ואי אפשר לשנות אותה. לשינוי יש לפנות אלינו.',409);
             assert(Number(b.version) === a.version, 'הכתבה עודכנה במקביל. טענו מחדש לפני שמירה', 409);
-            const content = b.content_format === 'html' ? await sanitizeRichHtml(maxText(b.content,150000)) : contentHtml(maxText(b.content, 150000), JSON.parse(a.data));
+            // Both forms go through the cleaner: plain text is turned into HTML with the brief's links first (security review 28.11.2026).
+            const content = await sanitizeRichHtml(b.content_format === 'html' ? maxText(b.content,150000) : contentHtml(maxText(b.content, 150000), JSON.parse(a.data)));
             const embedded=await inlineImages(content);assert(embedded.length<=10,'אפשר לצרף עד 10 תמונות בתוך המאמר');
             for(const image of embedded)assert(image.id&&image.credit,'לכל תמונה בתוך המאמר נדרש קרדיט');const embeddedFiles=await mapIn('files','id',embedded.map(image=>image.id));for(const image of embedded){const file=owns(u,embeddedFiles.get(String(image.id))||null);assert(file.type.startsWith('image/'),'יש לצרף קובץ תמונה תקין');}
             const title = maxText(b.title, 300);

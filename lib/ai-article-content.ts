@@ -1,5 +1,6 @@
 import { Row, httpUrl, textToHtml } from './shared';
 import { sanitizeRichHtml } from './rich-content';
+import { editorialUrl } from './editor-html';
 
 // AI output is editorial HTML. Recognize explicit legacy heading markers as a
 // fallback, without treating ordinary mentions of H2 inside a sentence as markup.
@@ -42,7 +43,13 @@ export async function aiArticleHtml(input: string, brief: Row) {
         .on('a', { element(el: any) { el.removeAndKeepContent(); } })
         .transform(new Response(html)).text();
     html = await sanitizeRichHtml(html);
-    return placeLinks(html, brief);
+    const links = briefLinks(brief);
+    // Cleaned again after the links go in: the stored draft is always the cleaner's own output, whatever was placed.
+    html = await sanitizeRichHtml(await placeLinks(html, links));
+    // A link the customer ordered is never lost: one that did not land in a paragraph gets a line of its own.
+    const present = await linkTargets(html);
+    const missing = links.filter(link => { const at = present.indexOf(link.href); if (at >= 0) present.splice(at, 1); return at < 0; });
+    return missing.length ? sanitizeRichHtml(html + missing.map(link => '<p>' + link.html + '</p>').join('')) : html;
 }
 
 
@@ -51,52 +58,89 @@ export async function aiArticleHtml(input: string, brief: Row) {
 // paragraph and outside any other link; the two phrases go in different paragraphs when possible. A phrase the model
 // did not write is woven into the most related body paragraph, never added as a lone line at the end.
 const escapeText = (value: string) => textToHtml(value).slice(3, -4);
-function linkInParagraph(paragraph: string, label: string, link: string) {
-    const parts = paragraph.split(/(<[^>]+>)/);
-    let insideLink = 0;
-    for (let i = 0; i < parts.length; i++) {
-        const part = parts[i];
-        if (part.startsWith('<')) { if (/^<a\b/i.test(part)) insideLink++; else if (/^<\/a>/i.test(part)) insideLink = Math.max(0, insideLink - 1); continue; }
-        const at = insideLink ? -1 : part.indexOf(label);
-        if (at >= 0) { parts[i] = part.slice(0, at) + link + part.slice(at + label.length); return parts.join(''); }
-    }
-    return null;
-}
 const words = (value: string) => value.replace(/<[^>]*>/g, ' ').replace(/&[a-z]+;/g, ' ').split(/[^\p{L}\p{N}]+/u).filter(word => word.length > 2);
-function placeLinks(html: string, brief: Row) {
-    const used = new Set<number>();
+type BriefLink = { anchor: string; label: string; html: string; href: string };
+function briefLinks(brief: Row) {
+    const links: BriefLink[] = [];
     for (const suffix of ['', '_2']) {
         const url = brief['target_url' + suffix];
         if (!url) continue;
         const anchor = String(brief['anchor' + suffix] || url || '').trim();
         const safeUrl = httpUrl(url).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
-        const label = escapeText(anchor), link = `<a href="${safeUrl}" rel="noopener noreferrer">${label}</a>`;
-        const paragraphs = [...html.matchAll(/<p\b[^>]*>[\s\S]*?<\/p>/gi)];
-        if (!paragraphs.length) { html += '<p>' + link + '</p>'; continue; }
-        // Where the article already says it: the earliest paragraph, one that has no link of ours yet first.
-        const order = paragraphs.map((_, i) => i).sort((x, y) => Number(used.has(x)) - Number(used.has(y)) || x - y);
-        let placed = false;
-        for (const i of order) {
-            const found = linkInParagraph(paragraphs[i][0], label, link);
-            if (found === null) continue;
-            html = html.slice(0, paragraphs[i].index) + found + html.slice(paragraphs[i].index! + paragraphs[i][0].length);
-            used.add(i); placed = true; break;
-        }
-        if (placed) continue;
-        // Not written by the model: the body paragraph that shares most words with the phrase (not the closing one).
-        const last = paragraphs.length > 2 ? paragraphs.length - 1 : paragraphs.length;
-        const anchorWords = new Set(words(anchor));
-        let best = -1, bestScore = -1;
-        for (let i = 0; i < last; i++) {
-            if (used.has(i) && last > used.size) continue;
-            const score = words(paragraphs[i][0]).filter(word => anchorWords.has(word)).length * 10 - Math.abs(i - (used.size ? Math.ceil(last / 2) : 1));
-            if (score > bestScore) { best = i; bestScore = score; }
-        }
-        if (best < 0) best = 0;
-        const target = paragraphs[best], close = target[0].lastIndexOf('</p>');
-        const woven = target[0].slice(0, close).replace(/\s+$/, '') + ' למידע נוסף: ' + link + '.' + target[0].slice(close);
-        html = html.slice(0, target.index) + woven + html.slice(target.index! + target[0].length);
-        used.add(best);
+        const label = escapeText(anchor);
+        // href: the address as the cleaner writes it, to find the link again afterwards.
+        links.push({ anchor, label, html: `<a href="${safeUrl}" rel="noopener noreferrer">${label}</a>`, href: editorialUrl(safeUrl) });
+    }
+    return links;
+}
+
+// Security review 28.11.2026: the links used to be placed by searching the HTML as a string, so a "<p>" or a ">" kept
+// inside an attribute value (an image's alt) counted as a paragraph, the link landed inside the attribute, and parts of
+// its address became attributes of their own. The paragraphs are now read with the HTML parser, and a link is written
+// only into the text of a real <p>: never inside a tag, an attribute value or another link.
+type Paragraph = { nodes: string[]; text: string };          // nodes: its text outside links; text: all of its text
+type Spot = { paragraph: number; node: number; at: number }; // node -1: at the end of the paragraph
+const whenClosed = (el: any, handler: (end: any) => void) => { try { el.onEndTag(handler); return true; } catch { return false; } };
+async function walkParagraphs(html: string, spot?: Spot, link?: BriefLink) {
+    const list: Paragraph[] = [];
+    let current = -1, inLink = 0, buffer = '';
+    const output = await new HTMLRewriter()
+        .on('p', { element(el: any) {
+            const index = current = list.push({ nodes: [], text: '' }) - 1;
+            whenClosed(el, end => {
+                if (spot && link && spot.node < 0 && spot.paragraph === index) end.before(' למידע נוסף: ' + link.html + '.', { html: true });
+                if (current === index) current = -1;
+            });
+        } })
+        .on('a', { element(el: any) { if (whenClosed(el, () => { inLink = Math.max(0, inLink - 1); })) inLink++; } })
+        .onDocument({ text(chunk: any) {
+            if (current < 0) return;
+            const paragraph = list[current];
+            const here = !!spot && !!link && !inLink && spot.paragraph === current && spot.node === paragraph.nodes.length;
+            // A text node may arrive in pieces: it is read whole, and written back whole where the link goes in.
+            buffer += chunk.text;
+            if (!chunk.lastInTextNode) { if (here) chunk.remove(); return; }
+            const raw = buffer;
+            buffer = '';
+            paragraph.text += ' ' + raw;
+            if (inLink) return;
+            paragraph.nodes.push(raw);
+            if (here) chunk.replace(raw.slice(0, spot!.at) + link!.html + raw.slice(spot!.at + link!.label.length), { html: true });
+        } })
+        .transform(new Response(html)).text();
+    return { list, output };
+}
+function chooseSpot(list: Paragraph[], used: Set<number>, link: BriefLink): Spot {
+    // Where the article already says it: the earliest paragraph, one that has no link of ours yet first.
+    const order = list.map((_, i) => i).sort((x, y) => Number(used.has(x)) - Number(used.has(y)) || x - y);
+    for (const paragraph of order) for (let node = 0; node < list[paragraph].nodes.length; node++) {
+        const at = list[paragraph].nodes[node].indexOf(link.label);
+        if (at >= 0) return { paragraph, node, at };
+    }
+    // Not written by the model: the body paragraph that shares most words with the phrase (not the closing one).
+    const last = list.length > 2 ? list.length - 1 : list.length;
+    const anchorWords = new Set(words(link.anchor));
+    let best = -1, bestScore = -1;
+    for (let i = 0; i < last; i++) {
+        if (used.has(i) && last > used.size) continue;
+        const score = words(list[i].text).filter(word => anchorWords.has(word)).length * 10 - Math.abs(i - (used.size ? Math.ceil(last / 2) : 1));
+        if (score > bestScore) { best = i; bestScore = score; }
+    }
+    return { paragraph: Math.max(0, best), node: -1, at: 0 };
+}
+async function placeLinks(html: string, links: BriefLink[]) {
+    const used = new Set<number>();
+    for (const link of links) {
+        const { list } = await walkParagraphs(html);
+        if (!list.length) { html += '<p>' + link.html + '</p>'; continue; }
+        const spot = chooseSpot(list, used, link);
+        html = (await walkParagraphs(html, spot, link)).output;
+        used.add(spot.paragraph);
     }
     return html;
+}
+async function linkTargets(html: string) {
+    const found: string[] = [];
+    await new HTMLRewriter().on('a', { element(el: any) { found.push(el.getAttribute('href') || ''); } }).transform(new Response(html)).text();
+    return found;
 }
