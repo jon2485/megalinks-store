@@ -2641,3 +2641,7 @@ Owner: "הגיע אבל לא מיושר לעברית. והתמונה עצמה ל
   - `sanitizeKnowledgeContent` (`lib/knowledge-server.ts`, guides, admin-only input) has its own copy of the old handler: it gets the new blocked tags, but not the text escape, the comment removal or the unfinished-tail check.
   - There is no Content-Security-Policy on the app pages; one would stop such a script even if markup slipped through.
   - Scratch files of the review (outside the repo): `scratchpad/secrev` (repro.mjs, probe.mjs, before/after outputs).
+
+## 29.11.2026: backups and release checklist
+- Real site (Railway production) has **no backups**; creating them needs the Pro plan (seen in the dashboard). Nothing was upgraded or changed. Owner has not chosen yet: Pro, or our own backup outside Railway.
+- Steps for publishing and for recovery: `docs/release-checklist.md` (Hebrew). A tool that copies only deleted records back from an old backup does not exist yet.
