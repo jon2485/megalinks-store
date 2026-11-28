@@ -16,6 +16,9 @@ const GOOGLE_START='/__staging/google/start',GOOGLE_CALLBACK='/__staging/google/
 // the home page without its scroll script and styles, so the opening text stayed over the next section.
 export const signupPublicPath=pathname=>/^\/(?:|catalog|terms|privacy|accessibility|cookies|cancellation|knowledge(?:\/[^?#]*)?)$/.test(pathname)||/^\/(?:_next|assets|brand|homepage)\/[^?#]+$/.test(pathname)||/^\/[\w.-]+\.(?:ico|png|svg|webp|txt|xml|json)$/.test(pathname)||/^\/api\/[^?#]*$/.test(pathname);
 const sha=value=>createHash('sha256').update(value).digest('hex');
+// Owner decision (28.11.2026): signed-out visitors' page views are counted too. One narrow write passes without signing
+// in, only when the public pages are open (signup): POST /api/track, small body, with these caps per minute and per day.
+export const TRACK_LIMITS={body:2048,perVisitor:120,all:1000,perDay:50000};
 const escape=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function safeReturn(value='/') {
   try {const url=new URL(value,'https://staging.invalid');return url.origin==='https://staging.invalid'&&!['/signin-with-chatgpt','/signout-with-chatgpt','/callback','/__staging/login',GOOGLE_START,GOOGLE_CALLBACK,GOOGLE_TERMS,PASSWORD_PAGE].includes(url.pathname)?url.pathname+url.search:'/';}catch{return '/';}
@@ -31,7 +34,7 @@ export const publicMailPath=pathname=>/^\/(?:brand\/megalinks-logo(?:-dark)?\.pn
 // production: the same gateway for the real environment (own cookie name, no "test environment" wording).
 // google: {clientId, clientSecret, fetch?}. Only accounts already configured here may sign in with Google, and only with an
 // email Google verified (Gmail, or a Workspace domain). Omit it and the gateway behaves exactly as before.
-export function createStagingGateway({accounts,sessionSecret,origin,upstreamPort=8787,stateDir,production=false,exportToken='',google=null,adminEmails=[],automationKey=''}) {
+export function createStagingGateway({accounts,sessionSecret,origin,upstreamPort=8787,stateDir,production=false,exportToken='',google=null,adminEmails=[],automationKey='',trackLimits=TRACK_LIMITS}) {
   // 24.11.2026 Staging only: read-only /api/export/* for the real site's one-time import, with its own token (checked here and in the app).
   const exportAllowed=(req,path)=>{const given=String(req.headers['x-export-token']||'');return !!exportToken&&exportToken.length>=32&&req.method==='GET'&&path.startsWith('/api/export/')&&given.length===exportToken.length&&timingSafeEqual(Buffer.from(sha(given)),Buffer.from(sha(exportToken)));};
   const COOKIE=production?'__Host-megalinks_session':'__Host-megalinks_staging';
@@ -69,6 +72,17 @@ export function createStagingGateway({accounts,sessionSecret,origin,upstreamPort
   for(const a of accounts)if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(a.email)||typeof a.id!=='string'||!a.id||!a.salt||!/^[a-f0-9]{128}$/.test(a.hash)||/[\r\n]/.test(a.id))throw new Error('Invalid staging account configuration');
   const dummy={salt:randomBytes(16).toString('hex'),hash:randomBytes(64).toString('hex')};
   const sessions=new Map();const attempts=new Map();let pending=0;
+  // Signed-out counting: a fixed one-minute window and a daily total, in memory. The per-visitor map is emptied every
+  // minute and can never hold more than `all` entries.
+  let guestMinute={start:0,all:0,visitors:new Map()},guestDay={start:0,all:0};
+  function guestAllowed(visitor){
+    const now=Date.now();
+    if(now-guestMinute.start>=60000)guestMinute={start:now,all:0,visitors:new Map()};
+    if(now-guestDay.start>=86400000)guestDay={start:now,all:0};
+    const mine=guestMinute.visitors.get(visitor)||0;
+    if(mine>=trackLimits.perVisitor||guestMinute.all>=trackLimits.all||guestDay.all>=trackLimits.perDay)return false;
+    guestMinute.visitors.set(visitor,mine+1);guestMinute.all++;guestDay.all++;return true;
+  }
   const path=stateDir+'/sessions.json';mkdirSync(stateDir,{recursive:true,mode:0o700});
   try{for(const [id,s] of JSON.parse(readFileSync(path,'utf8')))if(s.expires>Date.now())sessions.set(id,s);}catch(e){if(e.code!=='ENOENT')throw new Error('Cannot load staging sessions');}
   function persist(){const tmp=path+'.tmp';writeFileSync(tmp,JSON.stringify([...sessions]),{mode:0o600});renameSync(tmp,path);}
@@ -178,7 +192,16 @@ export function createStagingGateway({accounts,sessionSecret,origin,upstreamPort
         return finish(303,'',{'Set-Cookie':cookie(id+'.'+sign(id)),Location:returnTo});
       }
       if(['/signin-with-chatgpt','/callback'].includes(url.pathname))return finish(200,signinPage(url.searchParams.get('return_to')||'/'),{'Content-Security-Policy':PAGE_CSP});
-      const open=payplusCallback||!session&&(['GET','HEAD'].includes(req.method)&&!url.search&&publicMailPath(url.pathname)||signup&&['GET','HEAD'].includes(req.method)&&signupPublicPath(url.pathname)||exportAllowed(req,url.pathname));
+      // A signed-out page view (see TRACK_LIMITS). It reaches the app with no identity and no cookies, like every other
+      // signed-out request; the Origin check above applies to it.
+      const guestCount=signup&&!session&&url.pathname==='/api/track'&&req.method==='POST'&&!url.search;
+      if(guestCount){
+        const length=req.headers['content-length'];
+        if(!length||!(Number(length)<=trackLimits.body))return finish(413,JSON.stringify({error:'הבקשה גדולה מדי.'}),{'Content-Type':'application/json'});
+        // X-Real-IP is set by Railway's edge. The socket address is shared between visitors, so it is not used here.
+        if(!guestAllowed(String(req.headers['x-real-ip']||'').slice(0,64)))return finish(429,JSON.stringify({error:'יותר מדי בקשות.'}),{'Content-Type':'application/json','Retry-After':'60'});
+      }
+      const open=payplusCallback||guestCount||!session&&(['GET','HEAD'].includes(req.method)&&!url.search&&publicMailPath(url.pathname)||signup&&['GET','HEAD'].includes(req.method)&&signupPublicPath(url.pathname)||exportAllowed(req,url.pathname));
       if(!session&&!open){
         if(url.pathname.startsWith('/api/')||url.pathname==='/mcp')return finish(401,JSON.stringify({error:'יש להתחבר כדי להמשיך'}),{'Content-Type':'application/json'});
         return finish(303,'',{Location:'/signin-with-chatgpt?return_to='+encodeURIComponent(safeReturn(url.pathname+url.search))});

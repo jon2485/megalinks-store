@@ -1,5 +1,5 @@
 'use client';
-import React,{useEffect,useRef,useState} from 'react';
+import React,{useState} from 'react';
 import {Lock} from 'lucide-react';
 import {useData} from '@/lib/client';
 import type {Row} from '@/lib/shared';
@@ -8,24 +8,6 @@ import './traffic-dashboard.css';
 
 // "תנועה באתר" (owner 28.11.2026, mockup design/traffic-dashboard): who came, from where, which pages, for how long,
 // and how many went on to the catalog, the cart and an order. The numbers are the site's own count (lib/traffic.ts).
-
-/** Counts the page the visitor is on, and how long it stayed in view. Admins and admin screens are not counted. */
-export function useTrafficBeacon(view:string,role:string|undefined,ready:boolean){
- const entry=useRef(true);
- useEffect(()=>{
-  if(!ready||role==='admin'||view.startsWith('admin')||typeof window==='undefined')return;
-  let id:number|null=null,shownMs=0,since=document.visibilityState==='visible'?Date.now():0,gone=false;
-  const post=(body:Row)=>fetch('/api/track',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(r=>r.ok?r.json() as Promise<Row>:null).catch(()=>null as Row|null);
-  const first=entry.current;entry.current=false;
-  const params=new URLSearchParams(window.location.search);
-  void post({path:'/'+view,entry:first,...(first?{referrer:document.referrer,campaign:params.get('utm_source')||params.get('utm_campaign')||''}:{})}).then((r:Row|null)=>{id=r?.id||null;if(gone)send();});
-  const seconds=()=>Math.round((shownMs+(since?Date.now()-since:0))/1000);
-  const send=()=>{if(id&&seconds()>0)void post({id,seconds:seconds()});};
-  const visible=()=>{if(document.visibilityState==='visible'){since=Date.now();}else{if(since)shownMs+=Date.now()-since;since=0;send();}};
-  document.addEventListener('visibilitychange',visible);window.addEventListener('pagehide',send);
-  return()=>{gone=true;document.removeEventListener('visibilitychange',visible);window.removeEventListener('pagehide',send);send();};
- },[view,role,ready]);
-}
 
 const RANGES:[number,string][]=[[1,'היום'],[7,'7 ימים'],[30,'30 יום'],[90,'90 יום']];
 const SOURCE:Record<string,string>={google:'גוגל (חיפוש)',direct:'כניסה ישירה',whatsapp:'וואטסאפ',facebook:'פייסבוק ואינסטגרם',campaign:'קמפיינים',search:'מנועי חיפוש אחרים',other:'אתרים אחרים'};

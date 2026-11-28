@@ -56,7 +56,8 @@ import { CartFlow, ArticleStudio, PurchasedView, SupplierInbox } from './purchas
 import { OffersView, SuppliersView } from './commerce';
 import CatalogGrid from './catalog-pricing-workspace';
 import PriceQuotes from './price-quotes';
-import TrafficDashboard,{useTrafficBeacon} from './traffic-dashboard';
+import TrafficDashboard from './traffic-dashboard';
+import {useTrafficBeacon} from './traffic-beacon';
 import CatalogWebsiteForm from './catalog-website-form';
 import BillingWorkspace from './billing-workspace';
 import SupplierReportPage from './supplier-report-page';

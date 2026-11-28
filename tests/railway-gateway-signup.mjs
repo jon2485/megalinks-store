@@ -73,5 +73,36 @@ try{
   const c=cookieOf(r,SESSION);r=await req('/signout-with-chatgpt',{headers:{Cookie:c}});r=await req('/api/me',{headers:{Cookie:c}});d=await r.json();check(!d.headers['oai-authenticated-user-id'],'logout ends a Google session');r=await req('/cart',{headers:{Cookie:c}});check(r.status===303,'logged-out person is sent to sign in');
   // unverified or non-Google address: refused, nothing asked of the app
   const before=calls.length;claims={};r=await google('mallory@example.test');check(r.status===403&&calls.length===before,'unverified address never reaches account opening');
+  // Signed-out page views (owner 28.11.2026): the one write that passes without signing in, with caps.
+  {const options={accounts,sessionSecret:randomBytes(32).toString('base64'),origin,upstreamPort:upstream.address().port,automationKey,google:{clientId,clientSecret:'test-secret',fetch:fakeFetch},adminEmails:['owner@gmail.com']};
+   const dirs=[];const open=async limits=>{const dir=mkdtempSync(tmpdir()+'/ml-guest-');dirs.push(dir);const g=createStagingGateway({...options,stateDir:dir,trackLimits:limits});await new Promise(r=>g.listen(0,'127.0.0.1',r));return {g,url:'http://127.0.0.1:'+g.address().port};};
+   let forwardedCount=0;const count=()=>forwardedCount++;upstream.on('request',count);
+   const one=await open({body:2048,perVisitor:3,all:5,perDay:100});
+   const send=(base,ip,{path='/api/track',method='POST',headers={},body='{"path":"/"}'}={})=>fetch(base+path,{method,redirect:'manual',headers:{Origin:origin,'x-real-ip':ip,'Content-Type':'application/json',...headers},...(method==='GET'?{}:{body})});
+   // refused before they are counted, and never forwarded
+   let before=forwardedCount;
+   check((await send(one.url,'1.1.1.1',{headers:{Origin:'https://attacker.test'}})).status===403,'another site cannot count');
+   check((await fetch(one.url+'/api/track',{method:'POST',body:'{}',redirect:'manual'})).status===403,'no Origin, no count');
+   check((await send(one.url,'1.1.1.1',{headers:{'sec-fetch-site':'cross-site'}})).status===403,'cross-site refused');
+   for(const other of [{path:'/api/track?x=1'},{path:'/api/track/1'},{path:'/api/cart'},{path:'/api/me'},{method:'PUT'},{method:'DELETE'}])check((await send(one.url,'1.1.1.1',other)).status===401,'only POST /api/track opens: '+JSON.stringify(other));
+   check((await send(one.url,'1.1.1.1',{body:'x'.repeat(3000)})).status===413,'a big body is refused');
+   const chunked=await new Promise((resolve,reject)=>{const q=http.request(one.url+'/api/track',{method:'POST',headers:{Origin:origin,'x-real-ip':'1.1.1.1','Transfer-Encoding':'chunked'}},res=>{res.resume();resolve(res.statusCode);});q.on('error',reject);q.write('x'.repeat(5000));q.end();});
+   check(chunked===413,'a body with no declared length is refused');check(forwardedCount===before,'nothing refused reached the app');
+   // passes, with the address and with no identity
+   let t=await send(one.url,'1.1.1.1',{headers:{'oai-authenticated-user-email':'owner@gmail.com','oai-authenticated-user-id':'fixture-owner',Cookie:'x=1','x-megalinks-visitor-ip':'6.6.6.6'}});
+   let seen=(await t.json()).headers;
+   check(t.status===200&&seen['x-megalinks-visitor-ip']==='1.1.1.1','a signed-out view reaches the app with the real address');
+   check(!seen['oai-authenticated-user-email']&&!seen['oai-authenticated-user-id']&&!seen.cookie,'and with no identity and no cookie');
+   check((await send(one.url,'1.1.1.1')).status===200&&(await send(one.url,'1.1.1.1')).status===200,'up to the per-visitor limit');
+   before=forwardedCount;t=await send(one.url,'1.1.1.1');check(t.status===429&&t.headers.get('retry-after')==='60','the per-visitor limit');check(forwardedCount===before,'over the limit nothing is forwarded');
+   check((await send(one.url,'2.2.2.2')).status===200&&(await send(one.url,'2.2.2.2')).status===200,'another visitor still counts');
+   check((await send(one.url,'3.3.3.3')).status===429,'the limit for everyone together');
+   const two=await open({body:2048,perVisitor:100,all:100,perDay:2});
+   check((await send(two.url,'1.1.1.1')).status===200&&(await send(two.url,'2.2.2.2')).status===200&&(await send(two.url,'3.3.3.3')).status===429,'the daily limit');
+   // signed in: no limit
+   const login=await google('dana@gmail.com');const session=cookieOf(login,SESSION);
+   const viaMain=async()=>(await fetch(base+'/api/track',{method:'POST',redirect:'manual',headers:{Origin:origin,Cookie:session},body:'{}'})).status;
+   check(session&&await viaMain()===200,'a signed-in view still counts');
+   upstream.off('request',count);for(const x of [one,two])await new Promise(r=>x.g.close(r));for(const d of dirs)rmSync(d,{recursive:true,force:true});}
   console.log('GATEWAY SIGNUP PASSED:',checks,'checks');
 }finally{await new Promise(r=>gateway.close(r));await new Promise(r=>upstream.close(r));rmSync(stateDir,{recursive:true,force:true});}

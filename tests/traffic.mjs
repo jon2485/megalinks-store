@@ -13,7 +13,7 @@ const fakes={'./server':`
   export const hash=async v=>createHash('sha256').update(v).digest('hex');
   export const setting=async(k,f)=>T.settings.has(k)?T.settings.get(k):f;export const saveSetting=async(k,v)=>{T.settings.set(k,v);};
   export const stmt=(sql,...a)=>({run:async()=>{T.writes.push({sql,a});}});
-  export const one=async(sql,...a)=>{if(/^INSERT INTO page_views/.test(sql)){T.writes.push({sql,a});return {id:T.nextId++};}return null;};
+  export const one=async(sql,...a)=>{if(/^INSERT INTO page_views/.test(sql)){T.writes.push({sql,a});return {id:T.nextId++};}if(/^SELECT 1 AS seen/.test(sql))return T.seen?{seen:1}:null;return null;};
   export const all=async()=>[];`};
 const out=await build({entryPoints:['lib/traffic.ts'],bundle:true,platform:'node',format:'esm',write:false,plugins:[{name:'fakes',setup(b){b.onResolve({filter:/^\.\//},a=>fakes[a.path]?{path:a.path,namespace:'fake'}:null);b.onLoad({filter:/.*/,namespace:'fake'},a=>({contents:fakes[a.path],loader:'js',resolveDir:process.cwd()}));}}]});
 const m=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].text).toString('base64'));
@@ -60,4 +60,16 @@ assert.equal(await m.trafficRoutes(new Request('https://megalinks.co.il/api/cart
 const empty=await m.trafficRoutes(new Request('https://megalinks.co.il/api/admin/traffic?range=7'),['admin','traffic'],{role:'admin'});
 assert.equal(empty.days,7);assert.equal(empty.series.length,7);assert.equal(empty.current.visitors,0);assert.equal(empty.current.bounce_percent,0);assert.deepEqual(empty.pages,[]);
 assert.equal((await m.trafficReport(12345)).days,30);
+// 8. Hebrew addresses are counted as written; a broken encoding does not throw
+assert.equal(m.trafficPath('/knowledge/%D7%9E%D7%94-%D7%96%D7%94'),'/knowledge/מה-זה');assert.equal(m.trafficPath('/knowledge/%E0%A4%A'),'/knowledge/%e0%a4%a');
+// 9. an administrator is not counted on any page; the question is asked only for a signed-in request
+const signed=new Request('https://megalinks.co.il/api/track',{method:'POST',headers:{'user-agent':chrome,'oai-authenticated-user-email':'a@x.test'}});
+T.writes.length=0;await m.trackView(signed,{path:'/'},async()=>true);assert.equal(T.writes.length,0,'staff');
+await m.trackView(signed,{path:'/'},async()=>false);assert.equal(T.writes.filter(w=>/^INSERT/.test(w.sql)).length,1,'a customer');
+T.writes.length=0;await m.trackView(signed,{path:'/'},async()=>{throw new Error('no user');});assert.equal(T.writes.filter(w=>/^INSERT/.test(w.sql)).length,1);
+let asked=0;await m.trackView(req(chrome),{path:'/'},async()=>{asked++;return true;});assert.equal(asked,0,'a signed-out visitor is never looked up');
+// 10. moving between pages is not a new arrival; coming again from Google is
+const sourceOf=async b=>{T.writes.length=0;await m.trackView(req(chrome),b);return T.writes.find(w=>/^INSERT/.test(w.sql)).a[4];};
+T.seen=false;assert.equal(await sourceOf({path:'/',entry:true,referrer:''}),'direct');
+T.seen=true;assert.equal(await sourceOf({path:'/catalog',entry:true,referrer:''}),'');assert.equal(await sourceOf({path:'/',entry:true,referrer:'https://www.google.com/'}),'google');
 console.log('traffic: ok');

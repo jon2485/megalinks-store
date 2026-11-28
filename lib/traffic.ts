@@ -12,7 +12,10 @@ const salt=()=>saltOnce||=(async()=>{let s=String(await setting('traffic_salt','
 
 /** The page as counted: no query, no trailing slash, and record ids folded into "*" so pages of one kind count together. */
 export function trafficPath(value:unknown){
- let p=String(value||'/').split(/[?#]/)[0].trim().toLowerCase();
+ let p=String(value||'/').split(/[?#]/)[0];
+ // Hebrew addresses arrive percent-encoded; they are counted and shown as written.
+ try{p=decodeURIComponent(p);}catch{}
+ p=p.trim().toLowerCase();
  if(!p.startsWith('/'))p='/'+p;
  p=p.replace(/\/{2,}/g,'/').replace(/\/$/,'')||'/';
  p=p.split('/').map(part=>/^[0-9a-f]{8}-[0-9a-f-]{27}$/.test(part)||/^[0-9a-f]{20,}$/.test(part)||/^\d{3,}$/.test(part)?'*':part).join('/');
@@ -33,10 +36,12 @@ export function trafficSource(referrer:unknown,campaign:unknown,ownHost:string){
 }
 const BOT=/bot|crawl|spider|slurp|headless|lighthouse|preview|monitor|curl|wget|python|scrapy/i;
 
-/** One page view (`path`), or the time spent on a view counted earlier (`id` + `seconds`). */
-export async function trackView(r:Request,b:Row){
+/** One page view (`path`), or the time spent on a view counted earlier (`id` + `seconds`). `isStaff` is asked only when
+ *  the request is signed in: an administrator's browsing is never counted, on any page. */
+export async function trackView(r:Request,b:Row,isStaff?:()=>Promise<boolean>){
  const agent=r.headers.get('user-agent')||'';
  if(!agent||BOT.test(agent))return {ok:true};
+ if(isStaff&&r.headers.get('oai-authenticated-user-email')&&await isStaff().catch(()=>false))return {ok:true};
  const now=Date.now(),day=dayOf(now);
  // On Railway the gateway passes the visitor's address in its own header (the app itself sits on loopback).
  const address=(r.headers.get('x-megalinks-visitor-ip')||r.headers.get('cf-connecting-ip')||(r.headers.get('x-forwarded-for')||'').split(',')[0]||'').trim();
@@ -49,7 +54,10 @@ export async function trackView(r:Request,b:Row){
  }
  const path=trafficPath(b.path);
  if(/^\/(admin|api|__)/.test(path))return {ok:true};
- const source=b.entry===true?trafficSource(b.referrer,b.campaign,new URL(r.url).hostname):'';
+ let source=b.entry===true?trafficSource(b.referrer,b.campaign,new URL(r.url).hostname):'';
+ // The gate sends "no-referrer", so moving between pages looks like typing the address. A visitor who was already here
+ // in the last half hour did not arrive again.
+ if(source==='direct'&&await one('SELECT 1 AS seen FROM page_views WHERE day=? AND visitor=? AND ts>? LIMIT 1',day,visitor,now-30*60000))source='';
  const device=/mobi|android|iphone|ipad/i.test(agent)?'mobile':'desktop';
  const row=await one('INSERT INTO page_views(day,ts,visitor,path,source,device) VALUES (?,?,?,?,?,?) RETURNING id',day,now,visitor,path,source,device);
  // Old rows go once a day, with the first view of the day.

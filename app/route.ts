@@ -1,4 +1,5 @@
 import {HOME_HTML} from '@/lib/home-page-html';
+import {TRAFFIC_SCRIPT} from '@/lib/traffic-script';
 import {SITE_URL,websiteSchema,faqSchema,ldJson} from '@/lib/seo';
 import {PR_INTERVIEW_CENTS} from '@/lib/pr';
 import {publicKnowledgeList} from '@/lib/knowledge-server';
@@ -34,5 +35,7 @@ export async function GET(){
     const guides=await latestGuides();
     let html=HOME_HTML.replaceAll('%%SITE_URL%%',SITE_URL).replace('<!--HOME:SCHEMA-->',()=>homeSchema);
     if(guides)html=html.replace(/<!--HOME:POSTS-->[\s\S]*?<!--\/HOME:POSTS-->/,()=>guides);
+    // "תנועה באתר" (owner 28.11.2026): the homepage is a standalone document, so it carries its own small counter.
+    html=html.replace('</body>',()=>TRAFFIC_SCRIPT+'</body>');
     return new Response(html,{headers:{'content-type':'text/html; charset=utf-8','cache-control':'public, max-age=0, must-revalidate'}});
 }
