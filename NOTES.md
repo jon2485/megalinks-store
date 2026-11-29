@@ -2651,3 +2651,10 @@ Owner: "הגיע אבל לא מיושר לעברית. והתמונה עצמה ל
 - `app/site-requirements.tsx` + `.css`, used by `app/article-studio.tsx`: shown to the customer while writing (not when sent or closed; there the side column keeps the old block). Demo and internal notes stay in the side column. A site with no requirements shows nothing. The admin editor is unchanged.
 - Checked: tsc, build, writing-workflow, article-reopen, ai-article-content, article-html-safety; in Chrome on the local server with fictional requirements added inside the page only (desktop, phone, sent article, site without requirements). `article-controls` fails the same without this change; `studio-ui` fails to build before it too.
 - Not checked: a site with real requirements saved in the database, the professional-writing brief screen.
+
+## דף הבית: שני סקשנים חדשים (29.11.2026, ב-Staging לבדיקה)
+- **מה:** הסקשן "אז למה בכלל קונים קישורים?" (`#why`) הוחלף ב"כשלקוחות מחפשים בגוגל..." (סיפור מרפאת השיניים, כרטיס דוגמה, צעדים 01-05 עם חיצים). נוסף סקשן "מי אנחנו" (`#about`) אחרי "כמה זה קל?" ולפני "מה אומרים עלינו": מונים (7 שנים, 10,000+ כתבות, 2,700+ אתרים) שעולים מ-0 כשנכנסים למסך, ארבעה ערכים ופס סגירה עם וואטסאפ.
+- **מקור:** הטקסט `homepage-v6.md`, המוקאפים בתיקיית `homepage-copy` של הפרויקט. גופנים ומחלקות של האתר (`.h2`, `.lede`, `.kicker`, `.btn`), מחלקות חדשות בקידומת `wy`, `who`, `ml-box`.
+- **קבצים:** `home/index.html`, ונבנה מחדש `lib/home-page-html.ts` (`node scripts/build-home-page.mjs`). ה-CSS הישן של `.rsn` נשאר בקובץ ולא בשימוש.
+- **פתוח לבעלים:** הטקסט אומר "נולדה ב-2020" והמונה אומר 7 שנות פעילות. התגית "מי אנחנו ומה אנחנו מציעים" בסקשן השני נשארה כמו שהיא.
+- **לא בפרודקשן.**
