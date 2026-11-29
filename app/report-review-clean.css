@@ -36,3 +36,8 @@ html body [data-slot=dialog-content]:has(>.om-report-review) .om-dialog-actions>
 html body [data-slot=dialog-content]:has(>.om-report-review) .om-dialog-actions>.om-btn:not(.is-primary):not(.is-danger){height:40px!important;border:0!important;background:transparent!important;box-shadow:none!important;color:#c4213a!important;font-weight:700!important}
 html body [data-slot=dialog-content]:has(>.om-report-review) .om-dialog-actions>.om-btn.is-danger{height:50px!important;border:0!important;border-radius:14px!important;background:#d92c45!important;color:#fff!important}
 html body [data-slot=dialog-content]:has(>.om-report-review) .om-dialog-actions:has(.is-danger)>.om-btn:not(.is-danger){color:#4a5566!important}
+/* Owner 29.11.2026 ("בנייד הציור למעלה והטקסט זזו שמאלה"): on the phone the admin windows get a drag handle (an empty
+   ::before with auto side margins) inside the header. The header is a row here (icon + title), so those auto margins ate
+   the free space and pushed the icon and title toward the left. The handle is white on a white header and not seen,
+   so in this window it is taken out and the icon and title sit at the right, as on desktop. */
+@media(max-width:560px){html body [data-slot=dialog-content]:has(>.om-report-review) [data-slot=dialog-header]:before{display:none!important}}
