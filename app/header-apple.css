@@ -134,9 +134,9 @@ html body .header-apple-sheet .workspace-notification-button{position:relative!i
 html body .header-apple-sheet .workspace-mobile-drawer-link::before,html body .header-apple-sheet .workspace-mobile-drawer-link::after{content:none!important}
 html body .header-apple-sheet .workspace-mobile-close{display:grid!important;place-items:center;visibility:visible!important;opacity:1!important;position:static!important}
 html body .header-apple-sheet :is(.workspace-mobile-drawer-links,.workspace-mobile-drawer-group){background:transparent!important;box-shadow:none!important}
-/* The account menu holds identity only (balance, account settings, sign out); destinations live under "אזור אישי" */
+/* The account menu holds identity (balance, account settings, sign out) plus one way into the personal area (owner 29.11.2026: "כניסה לאיזור האישי" as a row above "פרטי חשבון", option B). Other destinations live under "אזור אישי" */
 .account-apple-menu[data-slot=popover-content]{width:340px}
-.account-apple-grid:has(>li:only-child){grid-template-columns:1fr}
+.account-apple-grid{grid-template-columns:1fr}
 html body .workspace-site-header.workspace-site-header-compact .workspace-top-navigation-link-copy>span{white-space:nowrap}
 /* Personal panel: wide enough for two columns, nothing clipped */
 html body .workspace-site-header.workspace-site-header-compact .workspace-top-navigation-panel.personal-glass-menu{width:500px!important;min-width:500px!important;max-width:calc(100vw - 32px)!important;overflow:visible!important}
