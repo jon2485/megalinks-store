@@ -1,0 +1,22 @@
+/* Owner 29.11.2026 (approved mockup, option B): the "הדבקת רשימה" result sheet. Found sites sit in one white card with
+   dividers and a green side stripe; unmatched addresses get an orange title and their own card with an orange stripe and
+   a light blue outlined "תיקון" button. */
+.catalog-list-dialog .catalog-paste-group-title{display:flex;align-items:center;gap:8px;white-space:nowrap;font-family:Heebo,Arial,sans-serif;font-size:16px;font-weight:700;color:#0c1d33}
+.catalog-list-dialog .catalog-paste-group-icon{display:grid;place-items:center;width:26px;height:26px;border-radius:999px;color:#fff;flex:none}
+.catalog-list-dialog .catalog-paste-group-icon svg{stroke-width:2.4}
+.catalog-list-dialog .catalog-paste-group-icon.is-ok{background:#0f9d6e}
+.catalog-list-dialog .catalog-paste-group-icon.is-warn{background:#f59e0b}
+.catalog-list-dialog .catalog-paste-matched:not(.is-empty){background:#fff;border:1px solid #e3eaf3;border-right:3px solid #0f9d6e;border-radius:16px;box-shadow:0 1px 2px #0b28500a,0 10px 24px -18px #0b285050}
+.catalog-list-dialog .catalog-paste-row{padding:11px 14px;border-bottom:1px solid #eef2f7}
+.catalog-list-dialog .catalog-paste-row:last-child{border-bottom:0}
+.catalog-list-dialog .catalog-paste-row strong{font-family:Heebo,Arial,sans-serif}
+.catalog-list-dialog .catalog-paste-bad-count{color:#b45309}
+.catalog-list-dialog p.catalog-paste-unmatched-note{margin:4px 34px 0 0!important;font-size:13px!important;font-weight:400!important;line-height:1.5!important;color:#64748b!important}
+.catalog-list-dialog .catalog-paste-unmatched-list{margin-top:10px;background:#fff;border:1px solid #f1dfb8;border-right:3px solid #f59e0b;border-radius:16px;overflow:hidden;box-shadow:0 1px 2px #0b28500a,0 10px 24px -18px #b4530950}
+.catalog-list-dialog .catalog-paste-bad-row{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid #f6eedc}
+.catalog-list-dialog .catalog-paste-bad-row:last-child{border-bottom:0}
+.catalog-list-dialog .catalog-paste-bad-url{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;font-size:13.5px;color:#334155}
+.catalog-list-dialog .catalog-paste-fix{display:inline-flex;align-items:center;gap:5px;flex:none;border:1px solid #b9cbe3;background:#f3f8ff;color:#1467cf;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:700;cursor:pointer}
+.catalog-list-dialog .catalog-paste-fix:hover{background:#e6f0fd}
+.catalog-list-dialog .catalog-paste-bad-remove{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:999px;color:#94a3b8;cursor:pointer}
+.catalog-list-dialog .catalog-paste-bad-remove:hover{color:#dc2626;background:#fef2f2}
