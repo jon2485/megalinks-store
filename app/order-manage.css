@@ -1,0 +1,81 @@
+/* Admin order page ("ניהול הזמנה"), layout A approved by the owner 29.11.2026.
+   Main column: items card (column titles, rows, totals, VAT note, monthly actions) and the action history.
+   Side column: customer card and payment & documents card. Phones: one column, items → customer → payment → history.
+   Overrides the older orders-approved.css rules that clipped the page and drew a pale strip behind the column titles. */
+.approved-order-management{overflow:visible!important}
+.approved-order-management .aom-grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+.approved-order-management :is(.aom-main,.aom-side){display:grid;gap:16px;min-width:0}
+.approved-order-management .aom-card{border-radius:22px;background:var(--sk-glass,#fff);box-shadow:var(--sk-edge,inset 0 0 0 1px #d9e4ee);padding:18px 20px;min-width:0;color:var(--sk-ink,#0c1d33)}
+.approved-order-management .aom-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:12px}
+.approved-order-management .aom-head h2{font-size:17px!important;line-height:1.4!important;font-weight:800!important;margin:0!important;color:var(--sk-ink,#0c1d33)!important}
+.approved-order-management .aom-head small{color:var(--sk-mute,#5d6e82);font-size:13px}
+/* items card */
+.approved-order-management .aom-items{padding:18px 0 14px}
+.approved-order-management .aom-items>:is(.aom-head,.approved-order-note,.monthly-order-actions){padding-inline:20px}
+.approved-order-management .aom-items>.approved-management-search{margin:0 20px 12px}
+.approved-order-management .aom-items>.approved-management-head{background:none!important;padding:0 20px 8px!important;margin:0;border-bottom:1px solid var(--sk-line,#e5edf4);font-size:13px;color:var(--sk-mute,#5d6e82)}
+.approved-order-management .aom-items>.approved-management-items{background:none!important;box-shadow:none!important;border-radius:0!important;margin:0!important;overflow:visible}
+.approved-order-management .aom-items .approved-management-items>article{border:0!important;box-shadow:none!important}
+.approved-order-management .aom-items .approved-management-row{border-top:1px solid var(--sk-line,#e5edf4)!important;border-bottom:0!important;box-shadow:none!important}
+.approved-order-management .aom-items .approved-management-items>article:first-child .approved-management-row{border-top:0!important}
+.approved-order-management .aom-items>.approved-more{margin:8px 20px 0}
+.approved-order-management .aom-sum{margin:6px 20px 0;border-top:1px solid var(--sk-line,#e5edf4);padding-top:10px;display:grid;gap:6px}
+.approved-order-management .aom-sum>div{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--sk-copy,#3a4e66)}
+.approved-order-management .aom-sum b{color:var(--sk-ink,#0c1d33);font-weight:700}
+.approved-order-management .aom-sum .is-total{font-size:16px;font-weight:800;color:var(--sk-ink,#0c1d33);padding-top:6px;border-top:1px dashed var(--sk-line,#e5edf4)}
+.approved-order-management .aom-sum .is-total b{font-weight:800}
+.approved-order-management .aom-items>.aom-note{display:block;padding-top:10px;font-size:12.5px;color:var(--sk-mute,#5d6e82)}
+.approved-order-management .aom-items>.monthly-order-actions{padding-bottom:0}
+/* history */
+.approved-order-management .aom-history .aom-head{margin-bottom:4px}
+.approved-order-management .aom-history>p{margin:6px 0 0;color:var(--sk-copy,#3a4e66);font-size:14px}
+.approved-order-management .aom-item-history{padding:10px 0;border-bottom:1px solid var(--sk-line,#e5edf4);font-size:14px;color:var(--sk-copy,#3a4e66)}
+.approved-order-management .aom-item-history p{margin:4px 0 0}
+.approved-order-management .aom-timeline{list-style:none;margin:0;padding:0}
+.approved-order-management .aom-timeline li{position:relative;display:grid;gap:2px;padding:10px 22px 10px 0;border-top:1px solid var(--sk-line,#e5edf4)}
+.approved-order-management .aom-timeline li:first-child{border-top:0}
+.approved-order-management .aom-timeline li::before{content:"";position:absolute;inset-inline-start:4px;top:17px;width:8px;height:8px;border-radius:50%;background:var(--sk-link,#0a66c2)}
+.approved-order-management .aom-timeline b{font-weight:600;font-size:14px;color:var(--sk-ink,#0c1d33)}
+.approved-order-management .aom-timeline small{font-size:12.5px;color:var(--sk-mute,#5d6e82)}
+/* customer */
+.approved-order-management .aom-who{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.approved-order-management .aom-avatar{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#1a8cff,#0a5fc2);color:#fff;font-weight:800}
+.approved-order-management .aom-who>div{display:grid;min-width:0;justify-items:start}
+.approved-order-management .aom-who small{font-size:13px;color:var(--sk-copy,#3a4e66);overflow-wrap:anywhere}
+.approved-order-management .aom-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.approved-order-management .aom-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 14px;border:0;border-radius:12px;background:var(--sk-btn,#fff);box-shadow:var(--sk-edge,inset 0 0 0 1px #d9e4ee);color:var(--sk-ink,#0c1d33)!important;font:inherit;font-size:14px;font-weight:700;text-decoration:none!important;white-space:nowrap;cursor:pointer}
+.approved-order-management .aom-btn:hover{background:var(--sk-btn-hover,#f2f6fb)}
+/* payment & documents */
+.approved-order-management .aom-facts{margin:0;display:grid}
+.approved-order-management .aom-facts>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-top:1px solid var(--sk-line,#e5edf4);font-size:14px}
+.approved-order-management .aom-facts>div:first-child{border-top:0}
+.approved-order-management .aom-facts dt{color:var(--sk-mute,#5d6e82)}
+.approved-order-management .aom-facts dd{margin:0;font-weight:700;color:var(--sk-ink,#0c1d33);text-align:end;display:grid;justify-items:end;gap:4px}
+.approved-order-management .aom-facts .approved-assignment{background:none!important;padding:9px 0!important;border-radius:0!important}
+.approved-order-management .aom-doc{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px;padding:12px 14px;border-radius:14px;background:rgba(10,102,194,.06)}
+.approved-order-management .aom-doc>div{display:grid}
+.approved-order-management .aom-doc b{font-size:14px}
+.approved-order-management .aom-doc small{font-size:12.5px;color:var(--sk-mute,#5d6e82)}
+.approved-order-management .aom-doc>span{display:flex;gap:8px;flex-wrap:wrap}
+.approved-order-management .aom-payment>section{margin-top:12px}
+html:not([data-admin-theme=light]) .orders-sky .approved-order-management .aom-doc{background:rgba(255,255,255,.06)}
+/* mid-size screens: side column under the main column */
+@media(max-width:1180px){
+.approved-order-management .aom-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.approved-order-management :is(.aom-main,.aom-side){display:contents}
+.approved-order-management :is(.aom-items,.aom-history){grid-column:1/-1}
+.approved-order-management .aom-items{order:1}.approved-order-management .aom-customer{order:2}.approved-order-management .aom-payment{order:3}.approved-order-management .aom-history{order:4}
+}
+@media(max-width:767px){
+.approved-order-management .aom-grid{grid-template-columns:minmax(0,1fr);gap:14px}
+.approved-order-management .aom-card{padding:16px}
+.approved-order-management .aom-items{padding:16px 0 12px}
+.approved-order-management .aom-items>:is(.aom-head,.approved-order-note,.monthly-order-actions){padding-inline:16px}
+.approved-order-management .aom-sum{margin-inline:16px}
+.approved-order-management .aom-items>.approved-management-search{margin-inline:16px}
+.approved-order-management .aom-items .approved-management-row{min-height:0!important;padding:12px 16px!important;row-gap:8px!important}
+.approved-order-management .aom-items .approved-management-row:has(.finance-item-actions) .approved-publication{grid-row:2;grid-column:1;justify-self:start}
+.approved-order-management .aom-items .approved-management-row .finance-item-actions{grid-row:2!important;grid-column:2!important;align-self:center}
+}
+/* the invoice form sits in the narrow side column: one field per line */
+.approved-order-management .aom-payment .grid{grid-template-columns:minmax(0,1fr)!important}
