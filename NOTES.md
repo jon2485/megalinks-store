@@ -2664,3 +2664,8 @@ Owner: "הגיע אבל לא מיושר לעברית. והתמונה עצמה ל
 - **פתוח לבעלים:** הטקסט אומר "נולדה ב-2020" והמונה אומר 7 שנות פעילות. התגית "מי אנחנו ומה אנחנו מציעים" בסקשן השני נשארה כמו שהיא.
 - **Staging:** e9b872a עלה 29.11 (deployment 76b00a8e SUCCESS). אחרי בדיקה ב-375px: כפתור "בואו נמצא אתרים לעסק שלכם" ושורת "כל קישור כזה..." נשברו לשתי שורות, תוקן בגרסה הבאה.
 - **לא בפרודקשן.**
+
+## 29.11.2026: link popup accepts an address without https:// or www (local commit)
+- Owner: in the editor's "הוספת קישור" popup a bare address like megalinks.co.il was refused with "must start with https:// or http://".
+- `lib/editor-html.ts`: new `typedLinkUrl` turns what was typed into a full address: bare domain, www., `//host` and `https:host` get `https://`; a full http(s) address stays as is; an inner page (`site.co.il/page?x=1`) works the same. Refused: words with no dot, spaces, other schemes (javascript:, mailto:, ftp:). `app/rich-editor.tsx` uses it on submit; the error text now gives an example (megalinks.co.il). Stored links are unchanged (`editorialUrl` still guards everywhere else).
+- Checked: tsc; the function against 16 inputs in node. Not checked in the browser.

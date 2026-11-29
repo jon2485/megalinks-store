@@ -31,4 +31,13 @@ export function editorialAttr(value:string,max=300) {
     return text.length>max?text.slice(0,max).replace(/&[#\w]{0,9}$/,''):text;
 }
 export function editorialUrl(value:string) {try {const u=new URL(value);return ['https:','http:'].includes(u.protocol)?u.href:'';}catch{return '';}}
+/** What someone typed in the link popup, as a full address: "megalinks.co.il", "www.site.co.il/page" or "//site.co.il" get https://; a full http(s) address stays as is. '' when it is not a web address. */
+export function typedLinkUrl(value:string) {
+    const text=value.trim().replace(/^(https?):\/*/i,(_,scheme:string)=>scheme.toLowerCase()+'://');
+    if(!text||/\s/.test(text))return '';
+    const full=/^https?:\/\//.test(text)?text:/^[a-z][a-z\d+.-]*:(?!\d)/i.test(text)?'':'https://'+text.replace(/^\/+/,'');
+    const url=editorialUrl(full);if(!url)return '';
+    const host=new URL(url).hostname;
+    return host==='localhost'||host.includes('.')?url:'';
+}
 export function editorialFileId(src:string) {return /^\/api\/files\/([a-zA-Z0-9_-]{1,100})$/.exec(src)?.[1]||'';}
