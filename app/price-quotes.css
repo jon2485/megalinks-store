@@ -39,6 +39,31 @@
 .pq-ai{overflow-x:auto}
 .pq-ai th{background:#e9f0f9;color:#3d526a;font-size:12px;padding:6px 8px;text-align:right}.pq-ai td{padding:7px 8px;border-top:1px solid #edf1f6;font-variant-numeric:tabular-nums}
 @media(max-width:480px){.pq-ai th,.pq-ai td{padding:6px 5px}}
+/* ✓ picks (owner 29.11.2026): Claude marks the options, the admin ticks them, the picks wait above the input. */
+.pq-ai th.pq-pick,.pq-ai td.pq-pick{width:44px;text-align:center!important}
+.pq-box{display:inline-grid;place-items:center;width:26px;height:26px;padding:0;border:2px solid #b9c7d8;border-radius:7px;background:#fff;color:#fff;cursor:pointer}
+.pq-box:hover:not(:disabled){border-color:#1b6fe0}.pq-box.is-on{background:#1b6fe0;border-color:#1b6fe0}.pq-box:disabled{opacity:.5;cursor:default}.pq-box:focus-visible{outline:3px solid #1b6fe055;outline-offset:2px}
+.pq-ai tr.is-picked td{background:#eaf2ff}
+.pq-chosen{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px 0;border-top:1px solid #edf1f6}
+.pq-chosen small{color:#52677e;font-size:13px;font-weight:700}
+.pq-chip{display:inline-flex;align-items:center;gap:7px;padding:5px 6px 5px 12px;border-radius:999px;background:#eaf2ff;color:#0a4fae;font-size:13.5px;font-weight:700;max-width:100%}
+.pq-chip button{display:grid;place-items:center;width:22px;height:22px;padding:0;border:0;border-radius:50%;background:#d3e3fb;color:#0a4fae;cursor:pointer;flex:none}
+.pq-chosen+.pq-in{border-top:0}
+/* Phones: each table row becomes a small card, so nothing scrolls sideways. */
+@media(max-width:560px){
+ .pq-ai{overflow-x:visible}
+ .pq-ai table,.pq-ai tbody,.pq-ai tr{display:block;width:100%}.pq-ai thead{display:none}
+ .pq-ai table{background:none;border-radius:0}
+ .pq-ai tr{position:relative;background:#fff;border:1px solid #e3eaf3;border-radius:12px;padding:8px 12px;margin:0 0 8px}
+ .pq-ai table.has-pick tr{padding-left:50px}
+ .pq-ai td{display:flex;justify-content:space-between;gap:12px;align-items:baseline;border:0!important;padding:3px 0!important;font-size:14px!important;white-space:normal}
+ .pq-ai td::before{content:attr(data-label);color:#52677e;font-size:12.5px;font-weight:700;flex:none}
+ .pq-ai td[data-label=""]::before{content:none}
+ .pq-ai td.is-idx{display:none}
+ .pq-ai td.pq-pick{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:auto;padding:0!important}
+ .pq-ai td.pq-pick::before{content:none}
+ .pq-ai tr.is-picked{background:#eaf2ff;border-color:#b9d3f7}.pq-ai tr.is-picked td{background:none}
+}
 .pq-hint{display:grid;gap:8px;padding:16px;border-radius:16px;background:#f7faff;border:1px dashed #cfe0f7;color:#3d526a;font-size:14.5px}.pq-hint b{color:#09234b}
 .pq-in{display:flex;gap:10px;padding:12px 14px;border-top:1px solid #edf1f6;align-items:flex-end}
 .pq-in textarea{flex:1;min-height:48px;max-height:140px;resize:vertical;border:1px solid #cfd8e2;border-radius:14px;padding:11px 14px;font:inherit;font-size:15.5px;color:#09234b;outline:0}.pq-in textarea:focus{border-color:#1b6fe0;box-shadow:0 0 0 3px #1b6fe026}

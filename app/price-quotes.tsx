@@ -1,6 +1,6 @@
 'use client';
 import React,{useEffect,useMemo,useRef,useState} from 'react';
-import {ArrowRight,Download,Eye,FileText,Loader2,Lock,Plus,Printer,Send,Sparkles,Trash2,X} from 'lucide-react';
+import {ArrowRight,Check,Download,Eye,FileText,Loader2,Lock,Plus,Printer,Send,Sparkles,Trash2,X} from 'lucide-react';
 import {toast} from 'sonner';
 import {api,useData} from '@/lib/client';
 import type {Row} from '@/lib/shared';
@@ -45,18 +45,33 @@ function QuoteList({ctx,onOpen}:{ctx:Ctx;onOpen:(id:string)=>void}){
 }
 
 // A Claude answer: paragraphs, and Markdown tables as real tables. Text only, nothing is rendered as HTML.
-function Answer({text}:{text:string}){
+// A cell "pick:<website_id>" (Claude writes it when the admin should choose) becomes a checkbox.
+type Picks={picked:Map<string,string>;toggle:(id:string,label:string)=>void;off:boolean};
+const PICK=/^pick:\s*([\w-]+)$/;
+const isNum=(c:string)=>/^[-+]?[\d.,%\s₪]+$/.test(c);
+function pickLabel(head:string[],row:string[]){
+ const name=row.find((c,j)=>!PICK.test(c)&&head[j]!=='#'&&!isNum(c))||'';
+ const dr=row.find((c,j)=>/^dr$/i.test(head[j]||'')),price=row.find((c,j)=>/מחיר/.test(head[j]||''));
+ return [name,dr?'DR '+dr:'',price||''].filter(Boolean).join(' · ');
+}
+function Answer({text,picks}:{text:string;picks?:Picks}){
  const blocks:React.ReactNode[]=[];let rows:string[][]=[],para:string[]=[];
- const flush=()=>{if(para.length){blocks.push(<p key={blocks.length}>{para.join('\n')}</p>);para=[];}if(rows.length){const [head,...body]=rows;blocks.push(<table key={blocks.length}><thead><tr>{head.map((c,i)=><th key={i}>{c}</th>)}</tr></thead><tbody>{body.map((r,i)=><tr key={i}>{r.map((c,j)=><td key={j} className={/^[-+]?[\d.,%\s₪]+$/.test(c)?'is-num':undefined}>{c}</td>)}</tr>)}</tbody></table>);rows=[];}};
+ const cell=(head:string[],r:string[],c:string,j:number)=>{const m=PICK.exec(c);
+  if(m){const id=m[1],on=!!picks?.picked.has(id),label=pickLabel(head,r);return <td key={j} className="pq-pick"><button type="button" role="checkbox" aria-checked={on} aria-label={'בחירת '+label} className={'pq-box'+(on?' is-on':'')} disabled={!picks||picks.off} onClick={()=>picks?.toggle(id,label)}>{on&&<Check size={15} strokeWidth={3.2}/>}</button></td>;}
+  return <td key={j} data-label={head[j]||''} className={(isNum(c)?'is-num':'')+(head[j]==='#'?' is-idx':'')||undefined}>{c}</td>;};
+ const flush=()=>{if(para.length){blocks.push(<p key={blocks.length}>{para.join('\n')}</p>);para=[];}if(rows.length){const [head,...body]=rows;const pickCol=body.some(r=>r.some(c=>PICK.test(c)));
+  blocks.push(<table key={blocks.length} className={pickCol?'has-pick':undefined}><thead><tr>{head.map((c,i)=><th key={i} className={body.some(r=>PICK.test(r[i]||''))?'pq-pick':undefined}>{body.some(r=>PICK.test(r[i]||''))?'בחירה':c}</th>)}</tr></thead><tbody>{body.map((r,i)=>{const id=r.map(c=>PICK.exec(c)?.[1]).find(Boolean);return <tr key={i} className={id&&picks?.picked.has(id)?'is-picked':undefined}>{r.map((c,j)=>cell(head,r,c,j))}</tr>;})}</tbody></table>);rows=[];}};
  for(const raw of text.split('\n')){const line=raw.trim();
-  if(/^\|.*\|$/.test(line)){if(para.length)flush();if(!/^\|[\s:|-]+\|$/.test(line))rows.push(line.slice(1,-1).split('|').map(c=>c.trim().replace(/\*\*/g,'')));}
+  if(/^\|.*\|$/.test(line)){if(para.length)flush();if(!/^\|[\s:|-]+\|$/.test(line))rows.push(line.slice(1,-1).split('|').map(c=>c.trim().replace(/\*\*/g,'').replace(/^`(.*)`$/,'$1')));}
   else{if(rows.length)flush();if(line)para.push(line.replace(/\*\*/g,''));else flush();}}
  flush();return <>{blocks}</>;
 }
+// The admin's message as shown: the hidden list of picked site ids stays for Claude only.
+const shown=(t:string)=>String(t).replace(/\n*⟦pick:[^⟧]*⟧/g,'');
 
 function QuoteEditor({ctx,id,onBack}:{ctx:Ctx;id:string;onBack:()=>void}){
  const state=useData('admin/quotes/'+id,0);
- const [q,setQ]=useState<Row|null>(null),[text,setText]=useState(''),[thinking,setThinking]=useState(false),[pending,setPending]=useState(''),[busy,setBusy]=useState(''),[preview,setPreview]=useState(''),[confirmSend,setConfirmSend]=useState(false),[prices,setPrices]=useState<Record<string,string>>({}),[daysText,setDaysText]=useState('');
+ const [q,setQ]=useState<Row|null>(null),[text,setText]=useState(''),[thinking,setThinking]=useState(false),[pending,setPending]=useState(''),[busy,setBusy]=useState(''),[preview,setPreview]=useState(''),[confirmSend,setConfirmSend]=useState(false),[prices,setPrices]=useState<Record<string,string>>({}),[daysText,setDaysText]=useState(''),[picked,setPicked]=useState<Map<string,string>>(new Map());
  const end=useRef<HTMLDivElement>(null),frame=useRef<HTMLIFrameElement>(null);
  useEffect(()=>{if(state.data)setQ(state.data);},[state.data]);
  useEffect(()=>{if(q){setPrices(Object.fromEntries(q.items.map((i:Row)=>[i.website_id,String(i.price_cents/100)])));setDaysText(String(q.days));}},[q]);
@@ -64,8 +79,11 @@ function QuoteEditor({ctx,id,onBack}:{ctx:Ctx;id:string;onBack:()=>void}){
  if(state.error&&!q)return <div className="pq" dir="rtl"><p className="pq-empty">{state.error}</p><button type="button" className="pq-btn is-white" onClick={onBack}>חזרה</button></div>;
  if(!q)return <div className="pq" dir="rtl"><p className="pq-empty">טוענים…</p></div>;
  const locked=!['draft','sent','expired','declined','accepted','revising'].includes(q.status);
- const say=async(e?:React.FormEvent)=>{e?.preventDefault();const message=text.trim();if(!message||thinking||locked)return;setText('');setPending(message);setThinking(true);
-  try{setQ(await api('admin/quotes/'+id+'/chat','POST',{message},{background:true}));}catch(err){toast.error((err as Error).message);setText(message);}finally{setThinking(false);setPending('');}};
+ const toggle=(wid:string,label:string)=>setPicked(m=>{const n=new Map(m);if(n.has(wid))n.delete(wid);else n.set(wid,label);return n;});
+ const say=async(e?:React.FormEvent)=>{e?.preventDefault();const note=text.trim(),chosen=[...picked];if((!note&&!chosen.length)||thinking||locked)return;
+  const message=[note,chosen.length?'בחרתי:\n'+chosen.map(([,l])=>'✓ '+l).join('\n')+'\n⟦pick:'+chosen.map(([w])=>w).join(',')+'⟧':''].filter(Boolean).join('\n\n');
+  setText('');setPicked(new Map());setPending(message);setThinking(true);
+  try{setQ(await api('admin/quotes/'+id+'/chat','POST',{message},{background:true}));}catch(err){toast.error((err as Error).message);setText(note);setPicked(new Map(chosen));}finally{setThinking(false);setPending('');}};
  const patch=async(body:Row,key:string)=>{setBusy(key);try{setQ(await api('admin/quotes/'+id,'PATCH',body,{background:true}));}catch(err){toast.error((err as Error).message);setQ(x=>x?{...x}:x);}finally{setBusy('');}};
  const items=(change:(list:Row[])=>Row[])=>patch({items:change(q.items.map((i:Row)=>({website_id:i.website_id,price_cents:i.price_cents})))},'items');
  const savePrice=(wid:string)=>{const cents=Math.round(Number(prices[wid])*100),now=q.items.find((i:Row)=>i.website_id===wid)?.price_cents;if(!Number.isFinite(cents)||cents<=0){setPrices(p=>({...p,[wid]:String(now/100)}));return;}if(cents!==now)void items(list=>list.map(i=>i.website_id===wid?{...i,price_cents:cents}:i));};
@@ -79,12 +97,13 @@ function QuoteEditor({ctx,id,onBack}:{ctx:Ctx;id:string;onBack:()=>void}){
    <section className="pq-card pq-chat" aria-label="שיחה עם Claude">
     <div className="pq-msgs" aria-live="polite">
      {!q.messages.length&&!pending&&<div className="pq-hint"><b>כתבו חופשי, למשל:</b><span>״אני מחפש 5 אתרי ספורט עד 600 ₪ לאתר, בתקציב 2,500״</span><span>״ביז פורטל, וואלה בריאות ומאקו. כמה זה במחירון שלו וכמה עולה לי?״</span><span>״תן את ביז פורטל ב־920 ועל השאר תוריד בערך 6%״</span></div>}
-     {q.messages.map((m:Row,i:number)=>m.role==='assistant'?<div key={i} className="pq-ai"><b className="pq-who"><Sparkles size={13}/>Claude</b><Answer text={m.text}/></div>:<div key={i} className="pq-me">{m.text}</div>)}
-     {pending&&<div className="pq-me">{pending}</div>}
+     {q.messages.map((m:Row,i:number)=>m.role==='assistant'?<div key={i} className="pq-ai"><b className="pq-who"><Sparkles size={13}/>Claude</b><Answer text={m.text} picks={{picked,toggle,off:locked||thinking}}/></div>:<div key={i} className="pq-me">{shown(m.text)}</div>)}
+     {pending&&<div className="pq-me">{shown(pending)}</div>}
      {thinking&&<div className="pq-ai is-wait" role="status"><Loader2 className="pq-spin" size={16}/>Claude בודק במערכת…</div>}
      <div ref={end}/>
     </div>
-    <form className="pq-in" onSubmit={say}><textarea value={text} onChange={e=>setText(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();void say();}}} rows={2} maxLength={4000} disabled={locked} placeholder={locked?'ההצעה סגורה לשינויים':'כתבו הודעה ל-Claude'} aria-label="הודעה ל-Claude"/><button type="submit" className="pq-btn" disabled={thinking||locked||!text.trim()}>{thinking?<Loader2 className="pq-spin" size={18}/>:<Send size={18}/>}שליחה</button></form>
+    {picked.size>0&&<div className="pq-chosen" aria-label="אתרים שנבחרו"><small>נבחר:</small>{[...picked].map(([w,l])=><span key={w} className="pq-chip"><Check size={14} strokeWidth={3}/>{l}<button type="button" aria-label={'ביטול הבחירה '+l} onClick={()=>toggle(w,l)}><X size={12}/></button></span>)}</div>}
+    <form className="pq-in" onSubmit={say}><textarea value={text} onChange={e=>setText(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();void say();}}} rows={2} maxLength={4000} disabled={locked} placeholder={locked?'ההצעה סגורה לשינויים':picked.size?'אפשר להוסיף הערה, או פשוט ללחוץ שליחה':'כתבו הודעה ל-Claude'} aria-label="הודעה ל-Claude"/><button type="submit" className="pq-btn" disabled={thinking||locked||(!text.trim()&&!picked.size)}>{thinking?<Loader2 className="pq-spin" size={18}/>:<Send size={18}/>}שליחה</button></form>
    </section>
    <section className="pq-card pq-quote" aria-label="ההצעה">
     <div className="pq-meta">
