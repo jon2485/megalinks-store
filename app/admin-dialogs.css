@@ -264,3 +264,8 @@ body:has(.admin-design-v172) [data-slot=dialog-content] .om-dialog-actions>:is(a
 body:has(.admin-design-v172) [data-slot=dialog-content] .om-dialog-actions>:is(a,button).om-btn.is-primary:hover:not(:disabled){background:#0f66d4!important}
 body:has(.admin-design-v172) [data-slot=dialog-content] .om-dialog-actions>:is(a,button).om-btn.is-primary:disabled{background:#dbe5f0!important;border-color:#dbe5f0!important;box-shadow:none}
 body:has(.admin-design-v172) [data-slot=dialog-title]:has(>.publication-date-badge){display:flex!important;align-items:center;gap:12px}
+/* Owner 29.11.2026 ("בנייד הציור למעלה והטקסט זזו שמאלה", then "כן" to all windows): on the phone the drag handle above
+   is an empty ::before with auto side margins. In a header that is a row (icon + title) those margins took the free space
+   and pushed the icon and title toward the left. The handle is white on a white header and not seen, so in these headers
+   it is taken out and the icon and title sit at the right, as on desktop. Headers without an icon (stacked) keep it. */
+@media(max-width:560px){body:has(.admin-design-v172) [data-slot=dialog-header]:has(.admin-dialog-head-text,.sv-ai-badge,.sv-img-head-icon,.cv7-head-icon,.customer-details-identity):before{display:none!important}}
