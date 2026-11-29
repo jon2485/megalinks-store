@@ -13,3 +13,10 @@ html body .admin-glass-header .admin-all-areas.admin-all-areas>.admin-areas-text
 html body .admin-glass-header .admin-all-areas.admin-all-areas>svg:last-child{display:block!important;width:16px;height:16px;color:#6e6e73}
 @media(max-width:360px){ html body .admin-glass-header .admin-all-areas.admin-all-areas{font-size:14px!important;padding:0 10px 0 12px!important}}
 }
+/* 29.11.2026 (owner: "בניהול בנייד ... ה'קטגוריות' שיהיו בצד ימין של המסך, והלוגו בשמאל"): on phones the categories
+   button sits on the right (start in RTL) and the logo on the left. Phones only (up to 767px), where the account
+   controls are hidden; tablets and desktop unchanged. The menu already slides in from the right, next to the button. */
+@media(max-width:767px){
+html body .admin-glass-header .admin-all-areas.admin-all-areas{order:-1;margin-inline-start:0}
+html body .admin-glass-header .admin-glass-brand{margin-inline-start:auto}
+}
