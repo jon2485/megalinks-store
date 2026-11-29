@@ -2691,3 +2691,4 @@ Owner: "הגיע אבל לא מיושר לעברית. והתמונה עצמה ל
 - **Owner:** "בניהול בנייד אני רוצה שתחליף את ה״קטגוריות״ שיהיו בצד ימין של המסך, והלוגו בשמאל".
 - **Change:** `app/admin-mobile-menu-button.css` only: up to 767px the "קטגוריות" button gets `order:-1` (right side in RTL) and the logo `margin-inline-start:auto` (left). Tablets (768–1100) and desktop unchanged. The menu still slides in from the right.
 - **Checked locally (empty fictional DB):** iPhone 13 width on /admin and /admin-orders: button 228–374px, logo 16–188px, no side scroll; menu opens. 900px tablet unchanged. Screenshots `/mnt/project-files/admin-mobile-header/`.
+- 29.11.2026 (ערב): בעלים אישר הדמיה ("מאושר ההרחבת עמוד"): במחשב (1024 ומעלה) שני הסקשנים `#why` ו-`#about` נפרשים עד 1680px במקום 1220px, כדי שהקוביות יהיו רחבות ונמוכות יותר. שאר האתר לא השתנה.
