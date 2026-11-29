@@ -13,6 +13,8 @@ import './price-quotes.css';
 const STATUS:Record<string,[string,string]>={draft:['טיוטה','gray'],sent:['נשלחה','blue'],accepted:['אושרה, בסל','green'],ordered:['הוזמנה','green'],declined:['הלקוח הסיר מהסל','amber'],expired:['פג תוקף','amber'],revising:['בעריכה, עוד לא נשלחה מחדש','amber'],cancelled:['בוטלה','gray']};
 // Whole shekels without ".00", so the table stays narrow.
 const money=(cents:number)=>'₪'+(Math.round(cents)/100).toLocaleString('he-IL',{maximumFractionDigits:2});
+// A long address (Hebrew paths arrive percent-encoded) is shown readable and cut with an ellipsis.
+const shortUrl=(u?:string|null)=>{if(!u)return '—';let t=String(u).replace(/^https?:\/\/(www\.)?/,'').replace(/\/$/,'');try{t=decodeURIComponent(t);}catch{}return t;};
 const dateHe=(iso?:string|null)=>iso?new Intl.DateTimeFormat('he-IL',{day:'2-digit',month:'2-digit',year:'numeric'}).format(new Date(iso)):'';
 const Pill=({status}:{status:string})=>{const [label,tone]=STATUS[status]||[status,'gray'];return <span className={'pq-pill is-'+tone}>{label}</span>;};
 
@@ -38,8 +40,8 @@ function QuoteList({ctx,onOpen}:{ctx:Ctx;onOpen:(id:string)=>void}){
    <button type="submit" className="pq-btn" disabled={busy}>{busy?<Loader2 className="pq-spin" size={18}/>:<Plus size={18}/>}הצעה חדשה</button>
   </form>
   <section className="pq-card pq-listcard">{state.loading&&!state.data?<p className="pq-empty">טוענים…</p>:!quotes.length?<p className="pq-empty">עוד אין הצעות מחיר. בחרו לקוח למעלה כדי להתחיל.</p>:
-   <div className="pq-scroll"><table className="pq-t"><thead><tr><th>מס׳</th><th>לקוח</th><th className="pq-wide">לאתר</th><th className="pq-wide">אתרים</th><th>סה״כ</th><th>מצב</th><th className="pq-wide">בתוקף עד</th><th><span className="sr-only">פתיחה</span></th></tr></thead>
-    <tbody>{quotes.map(q=><tr key={q.id}><td><b>{q.number}</b></td><td><b>{q.customer_name||'—'}</b><small>{q.customer_email}</small></td><td className="pq-wide"><bdi dir="ltr">{q.target_url||'—'}</bdi></td><td className="pq-wide">{q.count}</td><td>{q.count?money(q.total_cents):'—'}</td><td><Pill status={q.status}/></td><td className="pq-wide">{dateHe(q.expires)||'—'}</td><td><button type="button" className="pq-btn is-white is-small" onClick={()=>onOpen(q.id)}>פתיחה</button></td></tr>)}</tbody></table></div>}
+   <div className="pq-scroll"><table className="pq-t pq-list"><thead><tr><th>מס׳</th><th>לקוח</th><th className="pq-wide">לאתר</th><th className="pq-wide">אתרים</th><th>סה״כ</th><th>מצב</th><th className="pq-wide">בתוקף עד</th><th><span className="sr-only">פתיחה</span></th></tr></thead>
+    <tbody>{quotes.map(q=><tr key={q.id}><td><b>{q.number}</b></td><td><b>{q.customer_name||'—'}</b><small>{q.customer_email}</small></td><td className="pq-wide pq-url"><bdi dir="ltr" title={q.target_url||undefined}>{shortUrl(q.target_url)}</bdi></td><td className="pq-wide">{q.count}</td><td>{q.count?money(q.total_cents):'—'}</td><td><Pill status={q.status}/></td><td className="pq-wide">{dateHe(q.expires)||'—'}</td><td><button type="button" className="pq-btn is-white is-small" onClick={()=>onOpen(q.id)}>פתיחה</button></td></tr>)}</tbody></table></div>}
   </section>
  </div>;
 }

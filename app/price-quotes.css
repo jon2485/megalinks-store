@@ -21,6 +21,7 @@
 /* The admin shell has its own table rules; these keep figures on one line. */
 .pq .pq-t th,.pq .pq-t td{white-space:nowrap!important;word-break:normal!important;overflow-wrap:normal!important;width:auto}
 .pq .pq-t td:first-child{white-space:normal!important}
+.pq .pq-t td.pq-url bdi{display:inline-block;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
 .pq-t{width:100%;border-collapse:separate;border-spacing:0}
 .pq-t th{background:#f5f8fc;color:#52677e;font-size:12.5px;font-weight:700;padding:10px 12px;text-align:right;border-bottom:1px solid #e3eaf3;white-space:nowrap}
 .pq-t td{padding:12px;border-bottom:1px solid #edf1f6;font-size:14.5px;font-variant-numeric:tabular-nums;vertical-align:middle}
@@ -36,7 +37,8 @@
 .pq-ai table{width:100%;border-collapse:collapse;margin:6px 0 8px;background:#fff;border-radius:10px;overflow:hidden;font-size:13.5px}
 /* Figures (DR, prices) stay on one line; text and headers wrap only between words. */
 .pq-ai th,.pq-ai td{overflow-wrap:normal;word-break:normal}.pq-ai td.is-num{white-space:nowrap}
-.pq-ai{overflow-x:auto}
+/* Messages keep their full height in the scrolling chat (an overflow here made each one a tiny scroll box). */
+.pq-msgs>*{flex-shrink:0}
 .pq-ai th{background:#e9f0f9;color:#3d526a;font-size:12px;padding:6px 8px;text-align:right}.pq-ai td{padding:7px 8px;border-top:1px solid #edf1f6;font-variant-numeric:tabular-nums}
 @media(max-width:480px){.pq-ai th,.pq-ai td{padding:6px 5px}}
 /* ✓ picks (owner 29.11.2026): Claude marks the options, the admin ticks them, the picks wait above the input. */
@@ -51,7 +53,6 @@
 .pq-chosen+.pq-in{border-top:0}
 /* Phones: each table row becomes a small card, so nothing scrolls sideways. */
 @media(max-width:560px){
- .pq-ai{overflow-x:visible}
  .pq-ai table,.pq-ai tbody,.pq-ai tr{display:block;width:100%}.pq-ai thead{display:none}
  .pq-ai table{background:none;border-radius:0}
  .pq-ai tr{position:relative;background:#fff;border:1px solid #e3eaf3;border-radius:12px;padding:8px 12px;margin:0 0 8px}
@@ -109,6 +110,11 @@
  .pq-head h1{font-size:22px}.pq-quote{padding:14px}.pq-chat{height:min(58vh,440px);min-height:320px}
  .pq-in{flex-direction:column;align-items:stretch}.pq-acts .pq-btn{flex:1 1 100%}
  .pq .pq-wide{display:none}
+ /* The quotes list: each quote is a small card (number, customer, status / total, open), no sideways scroll. */
+ .pq .pq-list,.pq .pq-list tbody{display:block}.pq .pq-list thead{display:none}
+ .pq .pq-list tr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"n c s" "n t o";gap:6px 12px;align-items:center;padding:12px 14px;border-bottom:1px solid #edf1f6}
+ .pq .pq-list td{padding:0!important;border:0!important;white-space:normal!important;min-width:0}
+ .pq .pq-list td:nth-child(1){grid-area:n;align-self:start}.pq .pq-list td:nth-child(2){grid-area:c;overflow-wrap:anywhere}.pq .pq-list td:nth-child(5){grid-area:t;font-weight:800}.pq .pq-list td:nth-child(6){grid-area:s;justify-self:end}.pq .pq-list td:nth-child(8){grid-area:o;justify-self:end}
  .pq .pq-items,.pq .pq-items tbody,.pq .pq-items tfoot{display:block}.pq .pq-items thead{display:none}
  .pq .pq-items tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 8px;padding:14px 12px;border-bottom:1px solid #e3eaf3;position:relative}
  .pq .pq-items tbody tr:last-child{border-bottom:1px solid #e3eaf3}
