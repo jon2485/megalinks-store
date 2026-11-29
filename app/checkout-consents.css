@@ -11,3 +11,13 @@
 .checkout-privacy-line{margin:12px 2px 0;font-size:12.5px;font-weight:500;line-height:1.7;color:#5b6b82;text-align:center}
 .checkout-privacy-line a{color:#3f5f86;font-weight:700;text-decoration:underline;text-underline-offset:2px}
 @media(max-width:600px){.checkout-consents{grid-template-columns:1fr}}
+/* 29.11.2026 Terms not accepted: the approval box lights up in amber and a clear, friendly line appears under it
+   (instead of the general red error box). It disappears as soon as the box is checked. */
+.checkout-consent[data-invalid=true]{background:#fffaf0;box-shadow:inset 0 0 0 2px #f0a020;animation:checkout-consent-nudge .45s ease-out}
+.checkout-consent[data-invalid=true] button[role=checkbox]{border-color:#e08a00;box-shadow:0 0 0 4px #f0a02033}
+.checkout-terms-alert{grid-column:1/-1;display:flex;align-items:center;gap:12px;margin:0;padding:14px 18px;border-radius:14px;background:linear-gradient(90deg,#fff6e0,#fffbf2);box-shadow:inset 0 0 0 1px #f6d58f;color:#6b3f00;font-size:16px;font-weight:800;line-height:1.5;text-align:right;animation:checkout-terms-in .25s ease-out}
+.checkout-terms-alert>svg{flex:none;color:#e08a00}
+.checkout-terms-alert small{display:block;font-size:13px;font-weight:500;color:#8a5a12}
+@keyframes checkout-terms-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@keyframes checkout-consent-nudge{0%,100%{transform:none}25%{transform:translateX(-5px)}50%{transform:translateX(4px)}75%{transform:translateX(-2px)}}
+@media(prefers-reduced-motion:reduce){.checkout-consent[data-invalid=true],.checkout-terms-alert{animation:none}}
