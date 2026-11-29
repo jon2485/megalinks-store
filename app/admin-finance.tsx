@@ -76,7 +76,7 @@ const giStatus:Record<string,string>={succeeded:'הופקה',failed:'ההפקה 
 function GreenInvoiceJobs({ctx,target,onIssued}:{ctx:Ctx;target:string;onIssued:()=>void}){
  const state=useData('admin/green-invoice?target='+encodeURIComponent(target),ctx.revision),jobs:Row[]=state.data?.jobs||[];const [busy,setBusy]=useState('');
  if(!jobs.length)return null;
- return <div className="om-gi" aria-label="חשבונית ירוקה">{jobs.map(j=><div key={j.id} className={'om-document om-gi-row is-'+j.status}><strong>חשבונית ירוקה · {giStatus[j.status]||j.status}{j.number?' · מס׳ '+j.number:''}</strong><small>{j.method==='card'?'אשראי':'העברה בנקאית'} · ₪{(Number(j.amount_cents||0)/100).toLocaleString('he-IL',{minimumFractionDigits:2})}{j.error?' · '+j.error:''}</small>
+ return <div className="om-gi" aria-label="חשבונית ירוקה">{jobs.map(j=><div key={j.id} className={'om-document om-gi-row is-'+j.status}><strong>חשבונית ירוקה · {giStatus[j.status]||j.status}{j.number?' · מס׳ '+j.number:''}</strong><small>{j.method==='card'?'אשראי':'העברה בנקאית'} · ₪{(Number(j.amount_cents||0)/100).toLocaleString('he-IL',{minimumFractionDigits:2})}{j.error?' · '+j.error:''}</small>{j.client_name&&<small>על שם: {j.client_name}{j.client_tax_id?' · ח.פ / ת.ז '+j.client_tax_id:' · ללא ח.פ / ת.ז'}</small>}
   {j.status==='failed'&&<button type="button" className="om-btn" disabled={busy===j.id} onClick={()=>{setBusy(j.id);ctx.run(()=>api('admin/green-invoice/'+encodeURIComponent(j.id)+'/retry','POST',{}),'נשלח שוב לחשבונית ירוקה').then(()=>{ctx.refresh();onIssued();}).catch(()=>{}).finally(()=>setBusy(''));}}>הפקה מחדש</button>}</div>)}</div>;
 }
 function InvoiceDocuments({ctx,row,order,onAttached}:{ctx:Ctx;row:Row;order:Row;onAttached:()=>void}){

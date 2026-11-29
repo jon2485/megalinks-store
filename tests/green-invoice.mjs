@@ -86,7 +86,18 @@ try{
  const n5=docs.length;await req('checkout','POST',await prepare('topper','credits'),'topper',201);check(docs.length===n5,'a purchase from the balance gets no document');
 
  // A bad ח.פ is left out instead of failing the document.
- const o6=await req('checkout','POST',await prepare('buyer','card',{company_id:'abc12'}),'buyer',201);await req('orders/'+o6.id+'/payment-link','POST',{},'buyer');
- await callback({order_id:o6.id,status:'paid',currency:'ILS',event_id:'ev-card-6',amount_cents:paymentRequest.amount_cents});check(!docs.at(-1).body.client.taxId,'an invalid number is not sent');
+ // Owner 29.11.2026: a ח.פ that is not valid is refused at checkout, never dropped quietly from the invoice.
+ const bad=await req('checkout','POST',await prepare('buyer','card',{company_id:'1234'}),'buyer',400);check(String(bad.error||'').includes('5 עד 9 ספרות'),'a too short number is refused with a clear message');
+ // Owner 29.11.2026: each invoice uses the details typed for that order, not the saved ones. The checkout form is
+ // filled with the last order's details, and a changed number goes on the new invoice.
+ const defaults=(await req('cart','GET',undefined,'buyer')).billing_defaults;check(defaults&&defaults.invoice_name==='חברת בדיקה בע״מ','the checkout form is filled with the last order\'s invoice name');
+ const o6=await req('checkout','POST',await prepare('buyer','card',{invoice_name:'חברה אחרת בע״מ',company_id:'513 999 888'}),'buyer',201);await req('orders/'+o6.id+'/payment-link','POST',{},'buyer');
+ await callback({order_id:o6.id,status:'paid',currency:'ILS',event_id:'ev-card-6',amount_cents:paymentRequest.amount_cents});
+ check(docs.at(-1).body.client.name==='חברה אחרת בע״מ'&&docs.at(-1).body.client.taxId==='513999888','a changed name and ח.פ go on that order\'s invoice');
+ check((await req('cart','GET',undefined,'buyer')).billing_defaults?.company_id==='513999888','the next checkout is filled with the changed ח.פ');
+ const sentJobs=(await req('admin/green-invoice?target='+o6.id)).jobs;check(sentJobs.at(-1)?.client_tax_id==='513999888'&&sentJobs.at(-1)?.client_name==='חברה אחרת בע״מ','the admin sees the name and number the document was given');
+ const t9=await req('wallet-topups','POST',{payment_method:'card',amount_cents:20000,request_id:'gi-topup-card-9'},'buyer',201);
+ await callback({topup_id:t9.id,status:'paid',currency:'ILS',event_id:'ev-topup-9',amount_cents:20000});
+ check(docs.at(-1).body.client.name==='חברה אחרת בע״מ'&&docs.at(-1).body.client.taxId==='513999888','a top-up carries the name and ח.פ of the latest order together');
  console.log('PASS green invoice documents:',checks,'checks');
 }finally{await mf.dispose();}

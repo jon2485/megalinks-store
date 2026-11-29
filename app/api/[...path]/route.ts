@@ -567,7 +567,8 @@ if (p[0] === 'pr' && p[1] === 'cart' && method === 'POST') {
 if (p[0] === 'site-match' && method === 'POST') { const b = await json(r); return response(await recommendSites(u, b as any, await siteAi())); }
 if (p[0] === 'cart') {
         if (method === 'GET')
-            return response({ items: await cartItems(u) });
+            // Owner 29.11.2026: the invoice name and ח.פ / ת.ז of the customer's last order fill the checkout form again.
+            return response({ items: await cartItems(u), billing_defaults: await one("SELECT json_extract(data,'$.invoice_name') AS invoice_name,json_extract(data,'$.company_id') AS company_id FROM orders WHERE user_id=? AND COALESCE(json_extract(data,'$.created_by_admin'),'')='' AND COALESCE(json_extract(data,'$.exchange'),0)=0 AND COALESCE(json_extract(data,'$.demo'),0)=0 ORDER BY created DESC LIMIT 1", u.id) || {} });
         if (method === 'POST') {
             const b = await json(r);
             const w = await website(b.website_id);

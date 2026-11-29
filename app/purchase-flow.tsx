@@ -24,6 +24,7 @@ import { toast } from 'sonner';
 import PremiumPurchasedView from './purchased-view';
 import { WorkspaceAccountControls } from './workspace-account-controls';
 
+const TAX_ID_ERROR='ח.פ / ת.ז לחשבונית צריך להכיל 5 עד 9 ספרות. תקנו או השאירו ריק';
 export const formatPurchaseMoney = (cents: number) => '₪ ' + ((Number(cents) || 0) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 
@@ -49,20 +50,33 @@ export function CartFlow({ctx,checkoutOnly=false}:{ctx:Ctx;checkoutOnly?:boolean
     const lock=useRef(false),idem=useRef(crypto.randomUUID()),quantityLocks=useRef(new Set<string>());const [quantityBusy,setQuantityBusy]=useState<Record<string,boolean>>({}); const items:Row[]=state.data?.items||[];
     const billingDraftKey = 'postflow:checkout-billing:' + ctx.user?.id;
     const [billingLoaded, setBillingLoaded] = useState(false);
+    const draftAtStart = useRef<Row>({}), defaultsApplied = useRef(false);
     useEffect(() => {
         setBillingLoaded(false);
         const saved: Row = {};
         try {
             const draft = JSON.parse(sessionStorage.getItem(billingDraftKey) || '{}');
-            for (const key of ['name', 'invoice_name', 'phone', 'payment']) if (typeof draft?.[key] === 'string') saved[key] = key==='payment'&&draft[key].startsWith('demo_')?(draft[key]==='demo_monthly'?'monthly':'invoice'):draft[key];
+            for (const key of ['name', 'invoice_name', 'company_id', 'phone', 'payment']) if (typeof draft?.[key] === 'string') saved[key] = key==='payment'&&draft[key].startsWith('demo_')?(draft[key]==='demo_monthly'?'monthly':'invoice'):draft[key];
         } catch { /* The checkout remains usable when browser storage is unavailable. */ }
         setForm(current => ({ ...current, ...saved,phone:saved.phone?.trim()||ctx.user?.phone||current.phone,name:saved.name?.trim()||ctx.user?.name||current.name,invoice_name:saved.invoice_name?.trim()||ctx.user?.company||ctx.user?.name||current.invoice_name }));
+        draftAtStart.current = saved;
         setBillingLoaded(true);
     }, [billingDraftKey]);
+    // Owner 29.11.2026: the invoice details the customer used last time fill the form, so they need not type them again.
+    // Whatever stands in the fields when they order is what goes on that order's invoice (a change applies to it).
+    useEffect(() => {
+        const defaults: Row | undefined = state.data?.billing_defaults;
+        if (!billingLoaded || defaultsApplied.current || !defaults) return;
+        defaultsApplied.current = true;
+        const draft = draftAtStart.current, profileName = ctx.user?.company || ctx.user?.name || '';
+        setForm(current => ({ ...current,
+            ...(!draft.invoice_name?.trim() && defaults.invoice_name && (!current.invoice_name || current.invoice_name === profileName) ? { invoice_name: String(defaults.invoice_name) } : {}),
+            ...(draft.company_id === undefined && !current.company_id && defaults.company_id ? { company_id: String(defaults.company_id) } : {}) }));
+    }, [billingLoaded, state.data]);
     useEffect(() => {
         if (!billingLoaded) return;
-        try { sessionStorage.setItem(billingDraftKey, JSON.stringify({ name: form.name, invoice_name: form.invoice_name, phone: form.phone,payment:form.payment })); } catch { }
-    }, [billingDraftKey, billingLoaded, form.name, form.invoice_name, form.phone, form.payment]);
+        try { sessionStorage.setItem(billingDraftKey, JSON.stringify({ name: form.name, invoice_name: form.invoice_name, company_id: form.company_id || '', phone: form.phone,payment:form.payment })); } catch { }
+    }, [billingDraftKey, billingLoaded, form.name, form.invoice_name, form.company_id, form.phone, form.payment]);
 
     // Owner 22.11.2026: a wrong coupon must never leave the screen on "מחשב…". If the quote fails with a coupon,
     // show one clear message and price the cart again without it (the order uses quote.coupon, so nothing is applied).
@@ -73,7 +87,7 @@ export function CartFlow({ctx,checkoutOnly=false}:{ctx:Ctx;checkoutOnly?:boolean
     useEffect(()=>{let live=true;setQuote(null);if(items.length)api('quote','POST',{coupon}).then(q=>live&&setQuote(q)).catch(e=>{if(!live)return;if(!coupon.trim()){setError(e.message);return;}badCoupon();api('quote','POST',{coupon:''}).then(q=>live&&setQuote(q)).catch(err=>live&&setError(err.message));});return()=>{live=false;};},[state.data]);
     const saveItem=async(id:string,b:Row)=>{setQuote(null);try{await patchCartChecked(id,b);ctx.refresh();}catch(e){try{setQuote(await loadQuote(coupon));}catch{}throw e;}};
     const changeQuantity=async(id:string,quantity:number)=>{if(quantityLocks.current.has(id)||!Number.isInteger(quantity)||quantity<1||quantity>20)return;quantityLocks.current.add(id);setQuantityBusy(v=>({...v,[id]:true}));try{await saveItem(id,{quantity});}catch(e){setError((e as Error).message);}finally{quantityLocks.current.delete(id);setQuantityBusy(v=>({...v,[id]:false}));}};
-    const checkout=async()=>{if(lock.current)return;setError('');if(!form.invoice_name.trim()){setError('יש למלא שם לחשבונית');return;}const phone=String(form.phone||ctx.user?.phone||'').trim();if(!phone){setError('מלאו טלפון ליצירת קשר');document.getElementById('checkout-phone')?.focus();return;}if(!form.accepted){setTermsAlert(true);document.getElementById('checkout-terms-consent')?.scrollIntoView({behavior:'smooth',block:'center'});return;}lock.current=true;setBusy(true);try{const result=await api('checkout','POST',{...form,phone,monthly_order_id:form.payment==='monthly'?monthlyOpen.data?.order?.id:undefined,coupon:quote?.coupon?.code||'',idempotency:idem.current,expected_total:quote?.total,pricing_token:quote?.pricing_token});try{sessionStorage.removeItem(billingDraftKey);}catch{}ctx.refresh();if(result.payment_required){toast.info('ההזמנה ממתינה לאישור התשלום באשראי');try{const link=await api('orders/'+result.id+'/payment-link','POST',{});window.location.assign(link.payment_url);}catch(e){toast.error((e as Error).message);ctx.go('wallet');}return;}// Every completed checkout lands on its confirmation screen, which explains the next step for the chosen payment
+    const checkout=async()=>{if(lock.current)return;setError('');if(!form.invoice_name.trim()){setError('יש למלא שם לחשבונית');return;}const taxId=String(form.company_id||'').replace(/[\s-]/g,'');if(taxId&&!/^\d{5,9}$/.test(taxId)){setError(TAX_ID_ERROR);document.getElementById('checkout-company-id')?.focus();return;}const phone=String(form.phone||ctx.user?.phone||'').trim();if(!phone){setError('מלאו טלפון ליצירת קשר');document.getElementById('checkout-phone')?.focus();return;}if(!form.accepted){setTermsAlert(true);document.getElementById('checkout-terms-consent')?.scrollIntoView({behavior:'smooth',block:'center'});return;}lock.current=true;setBusy(true);try{const result=await api('checkout','POST',{...form,phone,monthly_order_id:form.payment==='monthly'?monthlyOpen.data?.order?.id:undefined,coupon:quote?.coupon?.code||'',idempotency:idem.current,expected_total:quote?.total,pricing_token:quote?.pricing_token});try{sessionStorage.removeItem(billingDraftKey);}catch{}ctx.refresh();if(result.payment_required){toast.info('ההזמנה ממתינה לאישור התשלום באשראי');try{const link=await api('orders/'+result.id+'/payment-link','POST',{});window.location.assign(link.payment_url);}catch(e){toast.error((e as Error).message);ctx.go('wallet');}return;}// Every completed checkout lands on its confirmation screen, which explains the next step for the chosen payment
 ctx.go(result.id?'order-confirmed/'+result.id:'purchased');}catch(e){setError((e as Error).message);if(form.payment==='monthly')try{const latest=await api('monthly-open','GET',undefined,{background:true});monthlyOpen.setData?.(latest);}catch{}if(items.length)try{setQuote(await loadQuote(coupon));}catch{}}finally{setBusy(false);lock.current=false;}};
     const [showAllItems,setShowAllItems]=useState(false),[summaryOpen,setSummaryOpen]=useState(false);
     // A line of an approved price quote (owner 27.11.2026): removing it cancels the quote's special prices, so ask first.
