@@ -63,6 +63,16 @@ export async function createGreenInvoiceDocument(c:Row,input:GiDocumentInput,ide
  return {id:String(body.id),number:String(body.number??''),url};
 }
 
+// Any document type, with a body built by the caller (official documents issued by hand from an order, 29.11.2026).
+export async function postGreenInvoiceDocument(c:Row,body:Row,idempotency:string):Promise<GiCreated>{
+ const token=await greenInvoiceToken(c);
+ const res=await externalFetch(API[giEnvironment(c)]+'/documents',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json','Idempotency-Key':idempotency},body:JSON.stringify(body)});
+ const out=await readJson(res);
+ if(res.status===401)resetGreenInvoiceToken();
+ assert(res.ok&&out.id,'חשבונית ירוקה לא הפיקה את המסמך: '+errorText(out,res.status),502);
+ return {id:String(out.id),number:String(out.number??''),url:String(out.url?.he||out.url?.origin||'')};
+}
+
 // The signed PDF of a created document (its link from the create response). Only https links of morning's hosts.
 const pdfHost=(u:URL)=>u.protocol==='https:'&&/(^|\.)(greeninvoice\.co\.il|morning\.co|morning\.dev|amazonaws\.com|cloudfront\.net)$/.test(u.hostname);
 export async function greenInvoicePdf(url:string):Promise<Uint8Array|null>{

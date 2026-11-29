@@ -44,6 +44,9 @@ async function documentInput(spec:InvoiceSpec):Promise<{input:GiDocumentInput;em
 export async function issueInvoice(jobId:string,spec:InvoiceSpec,origin=''):Promise<Row>{
  if(!(spec.amount_cents>0))return {status:'skipped'};
  const {c,ready}=await invoicesReady();if(!ready)return {status:'off'};
+ // A monthly order whose tax invoice the admin already issued by hand (official-documents.ts) gets no second one; the
+ // admin issues the linked receipt instead.
+ if(spec.kind==='order'&&await one("SELECT id FROM orders WHERE id=? AND (json_type(data,'$.gi_invoice') IS NOT NULL OR json_type(data,'$.gi_invoice_receipt') IS NOT NULL)",spec.target))return {status:'manual'};
  await stmt("INSERT OR IGNORE INTO jobs(id,user_id,kind,status,data,created,updated) VALUES (?,?,'green_invoice','requested',?,?,?)",jobId,spec.user_id,JSON.stringify({...spec,origin}),now(),now()).run();
  const claim=await stmt("UPDATE jobs SET status='writing',updated=? WHERE id=? AND status IN ('requested','failed')",now(),jobId).run();
  if(!claim.meta.changes)return {status:(await one('SELECT status FROM jobs WHERE id=?',jobId))?.status||'writing'};

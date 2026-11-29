@@ -4,6 +4,7 @@ import {adminContent} from '@/lib/admin-content';
 import {prepareOrderStatement,refreshOrderStatement} from '@/lib/order-statement';
 import {completeWalletCard} from '@/lib/wallet-card';
 import {issueInvoiceSafely,invoiceJobs,retryInvoice} from '@/lib/auto-invoice';
+import {officialDraft,issueOfficial} from '@/lib/official-documents';
 import {greenInvoiceToken,resetGreenInvoiceToken} from '@/lib/green-invoice';
 import {exchangeCostColumns,syncExchanges,supplierExchanges,exchangeSites,takeExchange,adminSupplierExchanges,adjustExchangeBalance,exchangeSupplierOf,exchangeDefaultCents} from '@/lib/exchanges';
 import {articleCustomerColumns,articleCustomerJoins,articleCustomerList,assignArticleCustomer} from '@/lib/article-customer';
@@ -640,6 +641,12 @@ if (p[0] === 'cart') {
         const order = owns(u, await one(`SELECT o.*,${orderSummarySql()},(SELECT name FROM users WHERE id=o.user_id) AS user_name,(SELECT email FROM users WHERE id=o.user_id) AS user_email,(SELECT phone FROM users WHERE id=o.user_id) AS user_phone,(SELECT settled FROM monthly_charges c WHERE c.order_id=o.id) AS payment_settled FROM orders o WHERE id=?`, p[1]));
         if(order.data&&JSON.parse(order.data).trashed_at){assert(u.role==='admin','ההזמנה אינה זמינה',404);assert(method==='GET','ההזמנה בפח. יש לשחזר אותה לפני כל פעולה',409);}
         if(p[2]==='statement.pdf'&&method==='GET'){const pdf=await storedOrderPdf(order.id,new URL(r.url).origin);return new Response(pdf.bytes,{headers:{'Content-Type':'application/pdf','Content-Disposition':'attachment; filename="'+pdf.filename+'"','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});}
+        // Official document from Green Invoice issued by hand (owner 29.11.2026): the window's details, and issuing it once.
+        if (p[2] === 'official-document') {
+            admin(u);
+            if (method === 'GET') return response(await officialDraft(order.id));
+            if (method === 'POST') return response(await issueOfficial(u, order.id, await json(r), new URL(r.url).origin));
+        }
         if (p[2] === 'invoice') {
             if (method === 'POST') {
                 admin(u); const b = await json(r); const f = owns(u, await one('SELECT * FROM files WHERE id=?', b.file_id));

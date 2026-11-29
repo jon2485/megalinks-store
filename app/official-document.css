@@ -1,0 +1,52 @@
+/* Official document window (owner 29.11.2026, design v3): two columns on a computer, one on a phone, built from the
+   same parts as the other admin windows (summary box, confirm tile, sticky action row). */
+body:has(.admin-design-v172) [data-slot=dialog-content]:has(.od-form){width:min(860px,calc(100vw - 24px))!important}
+.od-form{display:grid;gap:14px;direction:rtl;text-align:right}
+.od-form fieldset{border:0;padding:0;margin:0;min-width:0}
+.od-form label{display:grid;gap:6px;font-size:13.5px;font-weight:650;color:#24364d}
+.od-form h4{margin:0!important;font-size:16px!important;font-weight:800;color:#0b1b2f}
+.od-form select{height:48px;width:100%;min-width:0;padding:0 12px;border-radius:14px;border:1px solid #e3e9f1;background:#f5f7fa;font:inherit;font-weight:600;color:#0c1d33}
+.od-cols{display:grid!important;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:22px;align-items:start}
+.od-col{display:grid;gap:14px;min-width:0}
+.od-sum{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:12px;border-radius:14px;background:#f2f8ff;box-shadow:inset 0 0 0 1px #dbe9f8}
+.od-sum div{display:grid;gap:2px;min-width:0}
+.od-sum span{font-size:12px;color:#5a6f88}
+.od-sum b{font-size:14.5px;color:#0c1d33;overflow-wrap:anywhere}
+.od-sum .is-wide{grid-column:1/-1}
+.od-sum .is-total{grid-column:1/-1;padding-top:8px;border-top:1px solid #dbe9f8}
+.od-sum .is-total b{font-size:20px;color:#0a66c2}
+.od-types{display:grid;gap:8px}
+.od-form label.od-type{display:flex;align-items:flex-start;gap:10px;padding:12px 14px;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 1px #e3e9f1}
+.od-type b{display:block;font-size:15px;font-weight:700;color:#0b1b2f}
+.od-type small{display:block;margin-top:2px;font-size:13px;font-weight:500;color:#5b6b82;line-height:1.5}
+.od-type input{margin-top:2px}
+.od-type.is-on{background:#f2f8ff;box-shadow:inset 0 0 0 2px #1467cf}
+.od-type.is-off{background:#f7f8fa}
+.od-type.is-off b{color:#8a97a8}
+.od-type.is-off small{color:#8a5a00}
+.od-grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.od-lines{display:grid;gap:8px}
+.od-label{font-size:13.5px;font-weight:650;color:#24364d}
+.od-line{display:grid;grid-template-columns:minmax(0,1fr) 120px 36px;gap:8px;align-items:center}
+.od-line input,.od-grid2 input{min-width:0;width:100%}
+.od-x{width:36px;height:36px;border:0;border-radius:10px;display:grid;place-items:center;color:#7a8aa0;background:#f1f5fa;cursor:pointer}
+.od-x:disabled{opacity:.4;cursor:default}
+.od-add{justify-self:start;padding:4px 0;border:0;background:none;font-size:14px;font-weight:650;color:#1467cf;cursor:pointer}
+.od-tot{display:grid;gap:4px;padding:10px 14px;border-radius:12px;background:#f2f8ff;box-shadow:inset 0 0 0 1px #dbe9f8;font-size:14px}
+.od-tot div{display:flex;justify-content:space-between;gap:10px}
+.od-tot .is-total{padding-top:4px;border-top:1px solid #dbe9f8;font-size:17px;font-weight:800;color:#0a66c2}
+.od-link{margin:0;font-size:14.5px;font-weight:650;color:#24364d}
+.od-form .od-note{font-size:13px!important;font-weight:500!important;line-height:1.5;color:#5b6b82!important}
+.od-form .om-pay-warn{margin:0;padding:10px 12px;border-radius:12px;background:#fff6e5;color:#7a4b00;font-size:13.5px;line-height:1.6}
+.od-form .om-pay-confirm{display:flex!important;align-items:flex-start;gap:10px!important;padding:12px;border-radius:14px;background:#f5f7fa;box-shadow:inset 0 0 0 1px #e3e9f1;font-weight:600!important;cursor:pointer}
+.od-form .om-pay-note{margin:0;font-size:14px;color:#55687f}
+.od-bottom{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:stretch}
+.od-form .om-result{display:grid;gap:4px}
+/* The page button and card rows */
+.monthly-order-actions .od-open{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.od-doc.is-done small{color:#16794a;font-weight:600}
+.aom-payment .od-doc{margin-top:10px}
+@media(max-width:700px){
+ .od-cols,.od-bottom{grid-template-columns:minmax(0,1fr)}
+ .od-line{grid-template-columns:minmax(0,1fr) 100px 36px}
+}
