@@ -47,7 +47,7 @@ function QuoteList({ctx,onOpen}:{ctx:Ctx;onOpen:(id:string)=>void}){
 // A Claude answer: paragraphs, and Markdown tables as real tables. Text only, nothing is rendered as HTML.
 function Answer({text}:{text:string}){
  const blocks:React.ReactNode[]=[];let rows:string[][]=[],para:string[]=[];
- const flush=()=>{if(para.length){blocks.push(<p key={blocks.length}>{para.join('\n')}</p>);para=[];}if(rows.length){const [head,...body]=rows;blocks.push(<table key={blocks.length}><thead><tr>{head.map((c,i)=><th key={i}>{c}</th>)}</tr></thead><tbody>{body.map((r,i)=><tr key={i}>{r.map((c,j)=><td key={j}>{c}</td>)}</tr>)}</tbody></table>);rows=[];}};
+ const flush=()=>{if(para.length){blocks.push(<p key={blocks.length}>{para.join('\n')}</p>);para=[];}if(rows.length){const [head,...body]=rows;blocks.push(<table key={blocks.length}><thead><tr>{head.map((c,i)=><th key={i}>{c}</th>)}</tr></thead><tbody>{body.map((r,i)=><tr key={i}>{r.map((c,j)=><td key={j} className={/^[-+]?[\d.,%\s₪]+$/.test(c)?'is-num':undefined}>{c}</td>)}</tr>)}</tbody></table>);rows=[];}};
  for(const raw of text.split('\n')){const line=raw.trim();
   if(/^\|.*\|$/.test(line)){if(para.length)flush();if(!/^\|[\s:|-]+\|$/.test(line))rows.push(line.slice(1,-1).split('|').map(c=>c.trim().replace(/\*\*/g,'')));}
   else{if(rows.length)flush();if(line)para.push(line.replace(/\*\*/g,''));else flush();}}

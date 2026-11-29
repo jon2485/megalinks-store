@@ -34,7 +34,11 @@
 .pq-ai p{margin:0 0 8px;white-space:pre-wrap}.pq-ai p:last-child{margin:0}.pq-ai.is-wait{display:flex;align-items:center;gap:8px;color:#52677e}
 .pq-who{display:flex;align-items:center;gap:6px;font-size:12.5px;color:#1b6fe0;margin-bottom:4px}
 .pq-ai table{width:100%;border-collapse:collapse;margin:6px 0 8px;background:#fff;border-radius:10px;overflow:hidden;font-size:13.5px}
+/* Figures (DR, prices) stay on one line; text and headers wrap only between words. */
+.pq-ai th,.pq-ai td{overflow-wrap:normal;word-break:normal}.pq-ai td.is-num{white-space:nowrap}
+.pq-ai{overflow-x:auto}
 .pq-ai th{background:#e9f0f9;color:#3d526a;font-size:12px;padding:6px 8px;text-align:right}.pq-ai td{padding:7px 8px;border-top:1px solid #edf1f6;font-variant-numeric:tabular-nums}
+@media(max-width:480px){.pq-ai th,.pq-ai td{padding:6px 5px}}
 .pq-hint{display:grid;gap:8px;padding:16px;border-radius:16px;background:#f7faff;border:1px dashed #cfe0f7;color:#3d526a;font-size:14.5px}.pq-hint b{color:#09234b}
 .pq-in{display:flex;gap:10px;padding:12px 14px;border-top:1px solid #edf1f6;align-items:flex-end}
 .pq-in textarea{flex:1;min-height:48px;max-height:140px;resize:vertical;border:1px solid #cfd8e2;border-radius:14px;padding:11px 14px;font:inherit;font-size:15.5px;color:#09234b;outline:0}.pq-in textarea:focus{border-color:#1b6fe0;box-shadow:0 0 0 3px #1b6fe026}

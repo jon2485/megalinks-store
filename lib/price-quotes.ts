@@ -269,9 +269,11 @@ async function runTool(q:Row,name:string,input:Row):Promise<{out:unknown;q:Row}>
   const names=(Array.isArray(input.names)?input.names:[]).map(n=>String(n||'').trim().toLowerCase()).filter(n=>n.length>1).slice(0,15);
   if(!names.length)return {out:{matches:[]},q};
   const keys=names.map(n=>siteDomain(n)&&n.includes('.')?siteDomain(n):n);
-  const rows=await all('SELECT * FROM websites WHERE '+keys.map(()=>'(lower(name) LIKE ? OR lower(url) LIKE ?)').join(' OR ')+' LIMIT 80',...keys.flatMap(k=>['%'+k+'%','%'+k+'%']));
+  const rows=await all('SELECT * FROM websites WHERE '+'('+keys.map(()=>'(lower(name) LIKE ? OR lower(url) LIKE ?)').join(' OR ')+') ORDER BY active DESC, dr DESC LIMIT 80',...keys.flatMap(k=>['%'+k+'%','%'+k+'%']));
   const priced=await siteRows(q,rows),active=new Map(rows.map(r=>[String(r.id),!!r.active]));
-  return {out:{matches:names.map((n,i)=>({asked:n,found:priced.filter(s=>String(s.name).toLowerCase().includes(keys[i])||String(s.url).toLowerCase().includes(keys[i])).slice(0,4).map(s=>({...s,active_in_catalog:active.get(s.id)}))}))},q};
+  // Deleted sites stay in the table as inactive rows. Show only live sites,
+  // and fall back to an inactive one only when no live site matches the name.
+  return {out:{matches:names.map((n,i)=>{const hits=priced.filter(s=>String(s.name).toLowerCase().includes(keys[i])||String(s.url).toLowerCase().includes(keys[i])),live=hits.filter(s=>active.get(s.id));return live.length?{asked:n,found:live.slice(0,4)}:{asked:n,found:hits.slice(0,2).map(s=>({...s,active_in_catalog:false})),note:hits.length?'Only removed (inactive) sites match this name. They are not in the catalog; say so and do not add them unless the admin insists.':'No match.'};})},q};
  }
  if(name==='set_quote'){
   const raw=(Array.isArray(input.items)?input.items:[]).map((i:Row)=>({website_id:String(i?.website_id||''),price_cents:Math.round(Number(i?.price_ils)*100)}));
