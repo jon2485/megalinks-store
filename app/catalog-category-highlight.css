@@ -1,5 +1,6 @@
 /* Owner 29.11.2026 (approved mockup): category sheet groups get their own color and icon, the category trigger and
-   the apply button stand out, and hover on a category or a site card responds more strongly. Selected stays blue. */
+   the apply button stand out, and hover on a category responds more strongly. Selected stays blue. Site cards keep
+   their own hover (owner removed the stronger card hover the same day). */
 html body .catalog-category-sheet .catalog-cat-group{--g:#1673e6;--gs:#eaf2fe}
 html body .catalog-category-sheet .catalog-cat-group[data-g="2"]{--g:#0e9f7a;--gs:#e6f7f1}
 html body .catalog-category-sheet .catalog-cat-group[data-g="3"]{--g:#ea7317;--gs:#fff1e5}
@@ -25,7 +26,5 @@ html body .catalog-category-sheet .catalog-sheet-primary::after{content:'←';ma
  html body .azure-catalog.catalog-approved-home .catalog-results-toolbar .catalog-home-category-trigger:not(#tt):not(#hl):hover{filter:brightness(1.06)}
  html body .catalog-category-sheet label.catalog-cat-chip:not([data-on=true]):hover{transform:translateY(-3px) scale(1.03)!important;background:var(--gs)!important;color:var(--g)!important;box-shadow:0 0 0 2px var(--g),0 12px 22px -10px var(--g)!important}
  html body .catalog-category-sheet label.catalog-cat-chip:not([data-on=true]):hover::after{color:var(--g)!important}
- html body .azure-catalog .publication-catalog-card.pc-apple:hover,html body .publication-catalog-card.pc-apple:hover{transform:translateY(-8px) scale(1.015)!important;box-shadow:0 0 0 2px #1673e6,0 30px 50px -22px #0b2850a6!important;z-index:2}
- html body .publication-catalog-card.pc-apple:hover .pc-logo{transform:scale(1.08) rotate(-3deg)}
 }
-@media(prefers-reduced-motion:reduce){html body .catalog-category-sheet label.catalog-cat-chip:hover,html body .publication-catalog-card.pc-apple:hover{transform:none!important}}
+@media(prefers-reduced-motion:reduce){html body .catalog-category-sheet label.catalog-cat-chip:hover{transform:none!important}}
