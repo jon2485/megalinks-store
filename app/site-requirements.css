@@ -1,0 +1,9 @@
+/* The site's requirements above the editor: a white card with a solid blue layer behind it. */
+html body .studio-v2 .sv-req{box-sizing:border-box;min-width:0;margin:0 7px 7px 0;padding:14px 18px 12px;background:#fff;color:#0b1f3a;border:1.5px solid #0a2a4e;border-radius:18px;box-shadow:7px 7px 0 #1f78d1;font-family:Heebo,Arial,sans-serif;text-align:right}
+html body .studio-v2 .sv-req h2{margin:0;padding:0 0 9px;border-bottom:1px solid #e6edf6;font-size:inherit;line-height:1}
+html body .studio-v2 .sv-req h2 span{display:inline-block;padding:4px 14px;border-radius:999px;background:#0a2a4e;color:#fff;font:700 13.5px/1.6 Heebo,Arial,sans-serif;letter-spacing:0}
+html body .studio-v2 .sv-req ul{display:grid;gap:3px;list-style:none;margin:9px 0 0;padding:0}
+html body .studio-v2 .sv-req li{display:flex;align-items:baseline;gap:9px;margin:0;font:500 14px/1.7 Heebo,Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}
+html body .studio-v2 .sv-req li::before{content:"";flex:0 0 5px;height:5px;border-radius:50%;background:#1f78d1;transform:translateY(-2px)}
+html body .studio-v2 .sv-req li span{min-width:0}
+html body .studio-v2 .sv-req li b{font-weight:800;color:#1565c0}

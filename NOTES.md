@@ -2645,3 +2645,9 @@ Owner: "הגיע אבל לא מיושר לעברית. והתמונה עצמה ל
 ## 29.11.2026: backups and release checklist
 - Real site (Railway production) has **no backups**; creating them needs the Pro plan (seen in the dashboard). Nothing was upgraded or changed. Owner has not chosen yet: Pro, or our own backup outside Railway.
 - Steps for publishing and for recovery: `docs/release-checklist.md` (Hebrew). A tool that copies only deleted records back from an old backup does not exist yet.
+
+## 29.11.2026: site requirements above the article editor (local commit, not pushed, not deployed)
+- Owner asked to move the site requirements to the top of the editor and approved mockup design/editor-notes/8-9 after three rounds (no green, no large navy header, title alone with one list under it).
+- `app/site-requirements.tsx` + `.css`, used by `app/article-studio.tsx`: shown to the customer while writing (not when sent or closed; there the side column keeps the old block). Demo and internal notes stay in the side column. A site with no requirements shows nothing. The admin editor is unchanged.
+- Checked: tsc, build, writing-workflow, article-reopen, ai-article-content, article-html-safety; in Chrome on the local server with fictional requirements added inside the page only (desktop, phone, sent article, site without requirements). `article-controls` fails the same without this change; `studio-ui` fails to build before it too.
+- Not checked: a site with real requirements saved in the database, the professional-writing brief screen.
