@@ -1,0 +1,16 @@
+/* Order items, compact (owner approved option A, 29.11.2026): the article title stays on one line with "…" (full title on hover),
+   the "נוסף" date sits on the site address line without the year, and rows are a little tighter. Admin orders screen only. */
+.sv2-orders .om-panel .om-item-site{position:relative;min-width:0}
+.sv2-orders .om-panel .om-item-line{display:block;min-width:0}
+.sv2-orders .om-panel .om-article{display:flex;min-width:0;max-width:100%;overflow:hidden}
+.sv2-orders .om-panel .om-article span{display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sv2-orders .om-panel .om-item-date{position:absolute;top:3px;left:0;white-space:nowrap}
+.sv2-orders .om-panel .om-item-site>.om-url{max-width:calc(100% - 118px)}
+.sv2-orders .om-panel .om-url a{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sv2-orders .om-panel .om-item{padding-top:9px;padding-bottom:9px;min-height:0}
+/* Phone sheet: the date stays hidden there (orders-apex.css); the title gets its "…" instead of being cut. */
+.om-sheet .om-panel .om-item-site{position:static}
+.om-sheet .om-panel .om-item-site>.om-url{max-width:100%}
+.om-sheet .om-panel .om-url a{white-space:normal}
+.om-sheet .om-panel .om-article{display:flex;min-width:0;max-width:100%;overflow:hidden}
+.om-sheet .om-panel .om-article span{display:block;min-width:0}

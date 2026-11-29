@@ -2715,3 +2715,9 @@ Owner: "הגיע אבל לא מיושר לעברית. והתמונה עצמה ל
 - קבצים: `lib/styled-xlsx.ts` (כותב xlsx מעוצב משותף, RTL, הקפאה, סינון, פורמט ₪), `lib/month-profit-workbook.ts`, החיבור ב-`app/api/[...path]/route.ts`. `monthReportWorkbook` (לפי לקוח) נשאר בקוד ולא בשימוש בכפתור.
 - הזמנה בלי עלות מסומנת "חסרה עלות" ולא נכללת בסה״כ הוצאות ורווח (כמו במסך).
 - בדיקה `tests/admin-order-report.mjs` נכשלת כבר לפני השינוי בשורה 59 (הדוח מחזיר 0 הזמנות בנתוני הבדיקה). לא טופל.
+
+## 29.11.2026: monthly order items, compact (owner chose option A)
+- Owner: in a monthly order the long article titles made the "פריטים בהזמנה" list very long. Mockups `/mnt/project-files/order-items-compact/` (A and B); owner chose A.
+- Admin orders screen, expanded order: the article title stays on one line with "…" (full title in the link's title, shown on hover; click opens the article as before); the "נוסף" date moved to the site address line, without the year; rows slightly tighter. Phone sheet: the title now ends with "…" instead of being cut; the date stays hidden there as before.
+- Files: `app/order-items-compact.css` (new, imported by `app/admin-order-panel.tsx`), `app/admin-order-panel.tsx` (title attribute, date without year).
+- Checked: tsc, build, local server with mocked fictional API data at 1440 and 390 (screenshots match the approved mockup).
