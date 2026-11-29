@@ -34,6 +34,7 @@ import './catalog-mobile-hero.css';
 import './catalog-filter-apple.css';
 import './catalog-toolbar-tidy.css';
 import './catalog-category-highlight.css';
+import './catalog-toolbar-unify.css';
 // Category sheet groups (owner approved the mockup 22.11.2026). Keys from categories in workspace.tsx; any other key goes under "עוד".
 const categoryGroups:[string,string[]][]=[
     ['חדשות ומגזינים',['magazines','news_local','news_national','israeli_foreign_lang']],
