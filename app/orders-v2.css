@@ -649,3 +649,15 @@
 .sv2 nav.sv2-areas{min-width:0;max-width:100%;overflow-x:auto;scrollbar-width:none}
 .sv2 nav.sv2-areas::-webkit-scrollbar{display:none}
 @media(min-width:901px) and (max-width:1500px){.sv2 nav.sv2-areas>a,.sv2 nav.sv2-areas>span{padding-inline:8px!important;gap:5px!important;font-size:14px!important}}
+
+/* Filter dropdowns (29.11.2026): one neat control in every state.
+   The select inside .sv2-select drew its own native box and a thick 3px outline with an offset,
+   so after picking a value it looked taller than the control and out of line with its icon.
+   Now the select is flat and transparent, the chevron is ours, and focus is a ring on the whole
+   control (class repeated to beat the admin-wide .admin-design-v172 focus outline): same 40px height, same 12px radius, 2px #0071e3 inside plus a soft halo (>=3:1 contrast). */
+html body .sv2-select.sv2-select.sv2-select select{-webkit-appearance:none!important;appearance:none!important;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23424245' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat left 10px center!important;padding-inline-end:30px!important;height:100%!important;min-height:0!important;border-radius:12px!important;outline:none!important;box-shadow:none!important}
+html body .sv2-select.sv2-select.sv2-select.is-on select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%230066cc' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")!important}
+html body .sv2-select.sv2-select.sv2-select select:is(:focus,:focus-visible){outline:none!important;box-shadow:none!important}
+html body .sv2-select.sv2-select.sv2-select:focus-within{outline:none!important;box-shadow:none!important}
+html body .sv2-select.sv2-select.sv2-select:has(select:focus-visible){outline:none!important;box-shadow:inset 0 0 0 2px #0071e3,0 0 0 3px rgba(0,113,227,.18)!important}
+@media(forced-colors:active){html body .sv2-select.sv2-select.sv2-select:has(select:focus-visible){outline:2px solid Highlight!important;outline-offset:-2px}}
