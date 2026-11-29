@@ -9,11 +9,11 @@
 import {env} from 'cloudflare:workers';
 import {one,all,stmt,now,uid,assert,audit,parse} from './server';
 import type {Row} from './shared';
-import {postGreenInvoiceDocument,greenInvoicePdf,cleanTaxId} from './green-invoice';
+import {postGreenInvoiceDocument,greenInvoicePdfSoon,cleanTaxId} from './green-invoice';
 import {invoicesReady} from './auto-invoice';
 import {queueMail} from './mail';
 import {remainingArticleNet,effectiveOrderAmounts} from './order-finance';
-import {officialState,officialLabels,officialTotals,grossLines,officialPaymentMethods,GI_OFFICIAL_TYPE,type OfficialType} from './official-document-state';
+import {officialState,officialLabels,officialTotals,grossLines,officialPaymentMethods,GI_OFFICIAL_TYPE,validTaxId,type OfficialType} from './official-document-state';
 import {orderPaymentEvidence,paymentEvidenceRows} from './payment-evidence';
 
 const israelDay=(d=new Date())=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jerusalem',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
@@ -33,7 +33,7 @@ export async function officialDraft(id:string){
  const evidence=state.paid?orderPaymentEvidence(o,await paymentEvidenceRows(o.user_id)):null;
  const invoice=state.docs.invoice,method=String(evidence?.payment_method||'');
  return {state,vat_percent:vat,order:{id:o.id,number:o.number,total_cents:amounts.total,net_cents:amounts.net,customer:o.user_name||o.name||''},
-  defaults:{client_name:String(o.invoice_name||o.company||o.user_company||o.name||o.user_name||''),tax_id:cleanTaxId(o.company_id),email:String(o.user_email||''),lines,
+  defaults:{client_name:String(invoice?.client_name||o.invoice_name||o.company||o.user_company||o.name||o.user_name||''),tax_id:invoice?String(invoice.tax_id||''):cleanTaxId(o.company_id),email:String(invoice?.email||o.user_email||''),lines,
    payment:{method:officialPaymentMethods[method]?method:/card/.test(method)?'card':'bank_transfer',date:String(evidence?.payment_date||'').slice(0,10)||israelDay(),reference:String(evidence?.reference||''),amount_cents:invoice?invoice.amount_cents:amounts.total}}};
 }
 
@@ -43,7 +43,7 @@ function readInput(b:Row,state:ReturnType<typeof officialState>):Input{
  const type=String(b.type) as OfficialType;assert(type in officialLabels,'סוג מסמך לא מוכר');
  assert(state.allowed===type,state.allowed?'אפשר להפיק להזמנה הזו רק '+officialLabels[state.allowed]:state.next||'אין מסמך להפקה בהזמנה הזו',409);
  const client_name=text(b.client_name,200);assert(client_name.length>=2,'יש להזין את השם שיופיע במסמך');
- const rawTax=String(b.tax_id||'').trim(),tax_id=cleanTaxId(rawTax);assert(!rawTax||tax_id,'ח.פ / ת.ז צריך להיות 5 עד 9 ספרות');
+ const rawTax=String(b.tax_id||'').trim(),tax_id=cleanTaxId(rawTax);assert(!rawTax||tax_id,'ח.פ / ת.ז צריך להיות 5 עד 9 ספרות');assert(!tax_id||validTaxId(tax_id),'מספר ח.פ / ת.ז לא תקין (ספרת הביקורת לא מתאימה)');
  const email=text(b.email,200);assert(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email),'כתובת המייל לשליחת המסמך אינה תקינה');
  const lines=(Array.isArray(b.lines)?b.lines:[]).slice(0,50).map((l:Row)=>({description:text(l.description,200),amount_cents:Math.round(Number(l.amount_cents))}));
  const p=b.payment||{};const payment={method:String(p.method||''),date:String(p.date||''),reference:text(p.reference,100),amount_cents:Math.round(Number(p.amount_cents))};
@@ -82,10 +82,10 @@ export async function issueOfficial(u:Row,id:string,b:Row,origin:string){
   const key=jobId+':'+(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(body))).then(h=>[...new Uint8Array(h)].slice(0,8).map(x=>x.toString(16).padStart(2,'0')).join('')));
   const doc=await postGreenInvoiceDocument(c,body,key);
   const label=officialLabels[input.type];let fileId='';
-  const pdf=doc.url?await greenInvoicePdf(doc.url).catch(()=>null):null;
+  const pdf=doc.url?await greenInvoicePdfSoon(doc.url):null;
   if(pdf&&env.BUCKET){fileId=uid();const fkey='green-invoice/'+fileId;await env.BUCKET.put(fkey,pdf,{httpMetadata:{contentType:'application/pdf'}});
    await stmt('INSERT INTO files(id,user_id,name,type,size,key,created) VALUES (?,?,?,?,?,?,?)',fileId,o.user_id,label.replace('/','-')+'-'+(doc.number||doc.id)+'.pdf','application/pdf',pdf.length,fkey,now()).run();}
-  const stamp=now(),info={id:doc.id,number:doc.number,url:doc.url,file_id:fileId,amount_cents:amount,at:stamp,by:u.id,email:input.email,client_name:input.client_name};
+  const stamp=now(),info={id:doc.id,number:doc.number,url:doc.url,file_id:fileId,amount_cents:amount,at:stamp,by:u.id,email:input.email,client_name:input.client_name,tax_id:input.tax_id};
   const docType={invoice:'invoice',invoice_receipt:'invoice_receipt',receipt:'receipt'}[input.type];
   // The order keeps the document. The first one also becomes the order's payment document when none is attached yet.
   await stmt(`UPDATE orders SET data=json_set(data,'$.gi_${input.type}',json(?)${fileId?",'$.invoice_file_id',CASE WHEN COALESCE(json_extract(data,'$.invoice_file_id'),'')='' THEN ? ELSE json_extract(data,'$.invoice_file_id') END,'$.invoice_document_type',CASE WHEN COALESCE(json_extract(data,'$.invoice_file_id'),'')='' THEN ? ELSE json_extract(data,'$.invoice_document_type') END,'$.invoice_document_number',CASE WHEN COALESCE(json_extract(data,'$.invoice_file_id'),'')='' THEN ? ELSE json_extract(data,'$.invoice_document_number') END,'$.invoice_attached_at',CASE WHEN COALESCE(json_extract(data,'$.invoice_file_id'),'')='' THEN ? ELSE json_extract(data,'$.invoice_attached_at') END":''}),updated=? WHERE id=?`,JSON.stringify(info),...(fileId?[fileId,docType,doc.number,stamp]:[]),stamp,o.id).run();

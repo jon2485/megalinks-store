@@ -10,7 +10,7 @@
 import {env} from 'cloudflare:workers';
 import {one,all,stmt,now,uid,connection,audit} from './server';
 import type {Row} from './shared';
-import {createGreenInvoiceDocument,greenInvoicePdf,cleanTaxId,GI_PAYMENT,type GiDocumentInput} from './green-invoice';
+import {createGreenInvoiceDocument,greenInvoicePdfSoon,cleanTaxId,GI_PAYMENT,type GiDocumentInput} from './green-invoice';
 import {queueMail} from './mail';
 
 export type InvoiceSpec={kind:'order'|'topup';target:string;user_id:string;method:'card'|'bank';amount_cents:number;reference?:string;split?:boolean};
@@ -55,7 +55,7 @@ export async function issueInvoice(jobId:string,spec:InvoiceSpec,origin=''):Prom
   if(built.demo){await stmt("UPDATE jobs SET status='demo',updated=? WHERE id=?",now(),jobId).run();return {status:'demo'};}
   const doc=await createGreenInvoiceDocument(c,built.input,jobId);
   // Keep a copy of the signed PDF with the order, like a document the admin attaches by hand.
-  let fileId='';const pdf=doc.url?await greenInvoicePdf(doc.url).catch(()=>null):null;
+  let fileId='';const pdf=doc.url?await greenInvoicePdfSoon(doc.url):null;
   if(pdf&&(env as any).BUCKET){fileId=uid();const key='green-invoice/'+fileId;await (env as any).BUCKET.put(key,pdf,{httpMetadata:{contentType:'application/pdf'}});
    await stmt('INSERT INTO files(id,user_id,name,type,size,key,created) VALUES (?,?,?,?,?,?,?)',fileId,spec.user_id,'חשבונית-מס-קבלה-'+(doc.number||doc.id)+'.pdf','application/pdf',pdf.length,key,now()).run();}
   const stamp=now(),info={green_invoice_id:doc.id,green_invoice_number:doc.number,green_invoice_url:doc.url,green_invoice_at:stamp};

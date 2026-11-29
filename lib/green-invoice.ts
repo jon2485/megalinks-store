@@ -90,5 +90,12 @@ export async function greenInvoicePdf(url:string):Promise<Uint8Array|null>{
  return bytes.length>4&&bytes.length<=15*1024*1024&&new TextDecoder().decode(bytes.slice(0,4))==='%PDF'?bytes:null;
 }
 
+// Right after a document is created its PDF may not be ready yet (seen on 29.11.2026: the receipt's link answered with
+// no PDF a moment after creation). Try a few times with short pauses before giving up.
+export async function greenInvoicePdfSoon(url:string,waits=[0,1500,3000,5000]):Promise<Uint8Array|null>{
+ for(const w of waits){if(w)await new Promise(r=>setTimeout(r,w));const pdf=await greenInvoicePdf(url).catch(()=>null);if(pdf)return pdf;}
+ return null;
+}
+
 // "ח.פ / ת.ז": digits only, 5-9 of them (company, dealer or personal number). Anything else is left out of the document.
 export function cleanTaxId(v:unknown){const d=String(v||'').replace(/[\s-]/g,'');return /^\d{5,9}$/.test(d)?d:'';}

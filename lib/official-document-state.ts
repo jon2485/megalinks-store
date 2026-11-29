@@ -15,7 +15,7 @@ export const officialTypes:OfficialType[]=['invoice','invoice_receipt','receipt'
 export const officialLabels:Record<OfficialType,string>={invoice:'חשבונית מס',invoice_receipt:'חשבונית מס/קבלה',receipt:'קבלה'};
 // Green Invoice document types.
 export const GI_OFFICIAL_TYPE:Record<OfficialType,number>={invoice:305,invoice_receipt:320,receipt:400};
-export type OfficialDoc={id:string;number:string;url:string;file_id?:string;amount_cents:number;at:string;email?:string;client_name?:string;auto?:boolean};
+export type OfficialDoc={id:string;number:string;url:string;file_id?:string;amount_cents:number;at:string;email?:string;client_name?:string;tax_id?:string;auto?:boolean};
 
 // Documents already on the order. A חשבונית מס/קבלה issued automatically after a payment counts too.
 export function officialDocs(o:Row):Record<OfficialType,OfficialDoc|null>{
@@ -60,3 +60,10 @@ export function grossLines(lines:{description:string;amount_cents:number}[],vatP
  let used=0;return lines.map((l,i)=>{const g=i===lines.length-1?total-used:Math.round(l.amount_cents*total/net);used+=g;return {description:l.description,amount_cents:g};});
 }
 export const officialPaymentMethods:Record<string,{label:string;gi:number}>={bank_transfer:{label:'העברה בנקאית',gi:4},card:{label:'כרטיס אשראי',gi:3},check:{label:'צ׳ק',gi:2},cash:{label:'מזומן',gi:1}};
+
+// Israeli ID / company / dealer number check digit (Green Invoice refuses a number that fails it, seen 29.11.2026).
+// Shorter numbers are padded with zeros to 9 digits, like the Population Registry does.
+export function validTaxId(v:unknown){
+ const d=String(v||'').replace(/[\s-]/g,'');if(!/^\d{5,9}$/.test(d))return false;
+ return [...d.padStart(9,'0')].reduce((s,c,i)=>{const n=Number(c)*(i%2+1);return s+(n>9?n-9:n);},0)%10===0;
+}

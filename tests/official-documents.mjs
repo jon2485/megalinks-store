@@ -10,7 +10,7 @@ const require=createRequire(realpathSync('node_modules/wrangler')+'/package.json
 const {Miniflare}=require('miniflare');
 const secret=randomBytes(32).toString('base64');
 const tokens=[],docs=[];let docNumber=1000,failNext=0,paymentRequest;
-const PDF=new TextEncoder().encode('%PDF-1.4 test document');
+const PDF=new TextEncoder().encode('%PDF-1.4 test document'),pdfAsked=new Set();
 const mf=new Miniflare({outboundService:async request=>{const url=new URL(request.url);
   if(url.hostname==='payments.example.test'){paymentRequest=await request.json();return Response.json({payment_url:'https://payments.example.test/checkout'});}
   if(url.hostname==='api.sandbox.morning.dev'&&url.pathname==='/idp/v1/oauth/token'){const b=await request.json();tokens.push(b);return b.client_secret==='gi-secret'?Response.json({accessToken:'tok-1',expiresAt:Math.floor(Date.now()/1000)+3600}):Response.json({error:'invalid_client'},{status:401});}
@@ -18,7 +18,8 @@ const mf=new Miniflare({outboundService:async request=>{const url=new URL(reques
   if(url.hostname==='sandbox.d.greeninvoice.co.il'&&url.pathname==='/api/v1/documents'){const b=await request.json();docs.push({body:b,auth:request.headers.get('authorization'),key:request.headers.get('idempotency-key')});
    if(failNext){failNext--;return Response.json({errorMessage:'שירות לא זמין'},{status:503});}
    const n=++docNumber;return Response.json({id:'doc-'+n,number:n,url:{he:'https://sandbox.d.greeninvoice.co.il/files/doc-'+n+'.pdf',origin:'https://sandbox.d.greeninvoice.co.il/files/doc-'+n+'.pdf'}});}
-  if(url.hostname==='sandbox.d.greeninvoice.co.il'&&url.pathname.startsWith('/files/'))return new Response(PDF,{headers:{'Content-Type':'application/pdf'}});
+  // Like the real sandbox on 29.11.2026: right after creation the link has no PDF yet; it is there on the next try.
+  if(url.hostname==='sandbox.d.greeninvoice.co.il'&&url.pathname.startsWith('/files/')){if(!pdfAsked.has(url.pathname)){pdfAsked.add(url.pathname);return Response.json({errorMessage:'not ready'},{status:404});}return new Response(PDF,{headers:{'Content-Type':'application/pdf'}});}
   return new Response('reachable',{status:200});},
  modules:[{type:'ESModule',path:'dist/server/index.js'},...readdirSync('dist/server',{recursive:true}).filter(p=>/\.(m?js)$/.test(p)&&p!=='index.js').map(p=>({type:'ESModule',path:'dist/server/'+p}))],compatibilityDate:'2026-05-15',compatibilityFlags:['nodejs_compat'],d1Databases:['DB'],r2Buckets:['BUCKET'],bindings:{SETTINGS_ENCRYPTION_KEY:secret,POSTFLOW_OWNER_EMAIL:'owner@example.test'},assets:{directory:'dist/client',binding:'ASSETS',routerConfig:{has_user_worker:true,invoke_user_worker_ahead_of_assets:true}},cf:false});
 let checks=0;const check=(c,m)=>{assert(c,m);checks++;};
@@ -48,11 +49,11 @@ try{
 
  // Monthly customer with an open order.
  await req('me','GET',undefined,'client');await req('admin/credit-accounts','PATCH',{user_id:'client',enabled:true,limit_ils:10000});
- const buy=async topic=>{await req('cart','POST',{website_id:site,topic},'client',201);const q=await req('quote','POST',{},'client');return req('checkout','POST',{payment:'monthly',phone:'0500000000',accepted:true,idempotency:randomUUID(),expected_total:q.total,pricing_token:q.pricing_token,company_id:'515000000'},'client',201);};
+ const buy=async topic=>{await req('cart','POST',{website_id:site,topic},'client',201);const q=await req('quote','POST',{},'client');return req('checkout','POST',{payment:'monthly',phone:'0500000000',accepted:true,idempotency:randomUUID(),expected_total:q.total,pricing_token:q.pricing_token,company_id:'515000008'},'client',201);};
  const m1=await buy('official one');await buy('official two');
  let draft=await req('orders/'+m1.id+'/official-document');
  check(draft.state.allowed==='invoice'&&draft.state.reasons.receipt.includes('אחרי שהתשלום'),'unpaid monthly order: only a tax invoice is open');
- check(draft.defaults.client_name==='חברת בדיקה בע״מ'&&draft.defaults.tax_id==='515000000'&&draft.defaults.email==='client@example.test','filled from the order: invoice name, ח.פ and the customer e-mail');
+ check(draft.defaults.client_name==='חברת בדיקה בע״מ'&&draft.defaults.tax_id==='515000008'&&draft.defaults.email==='client@example.test','filled from the order: invoice name, ח.פ and the customer e-mail');
  check(draft.defaults.lines.length===2&&draft.defaults.lines.every(l=>l.description.includes('gi-site.example.com'))&&draft.defaults.lines.reduce((s,l)=>s+l.amount_cents,0)===draft.order.net_cents,'one line per site before VAT, adding up to the order');
  await req('orders/'+m1.id+'/official-document','GET',undefined,'client',403);
  const lines=[{description:'פרסום כתבות נובמבר',amount_cents:draft.order.net_cents}];
@@ -63,6 +64,7 @@ try{
  await req('orders/'+m1.id+'/official-document','POST',{...base,type:'invoice_receipt'},'owner',409);
  await req('orders/'+m1.id+'/official-document','POST',{...base,expected_total_cents:total+1},'owner',409);
  await req('orders/'+m1.id+'/official-document','POST',{...base,tax_id:'12'},'owner',400);
+ await req('orders/'+m1.id+'/official-document','POST',{...base,tax_id:'515000000'},'owner',400);
  check(docs.length===n0,'nothing is sent while the request is refused');
  let r1=await req('orders/'+m1.id+'/official-document','POST',base);
  let d=docs.at(-1).body;
@@ -80,12 +82,13 @@ try{
  check(docs.length===n0+1,'settling the month issues no automatic document');
  draft=await req('orders/'+m1.id+'/official-document');
  check(draft.state.allowed==='receipt'&&draft.defaults.payment.amount_cents===total&&draft.defaults.payment.method==='bank_transfer','paid: only the receipt, for the invoice amount');
+ check(draft.defaults.client_name==='שם אחר בע״מ'&&draft.defaults.tax_id==='513999888'&&draft.defaults.email==='billing@example.test','the receipt starts from the details on the invoice');
  const rc={type:'receipt',confirmed:true,client_name:'שם אחר בע״מ',tax_id:'',email:'billing@example.test',lines:[],payment:{method:'bank_transfer',date:new Date().toISOString().slice(0,10),reference:'BANK-777',amount_cents:total},expected_total_cents:total};
  await req('orders/'+m1.id+'/official-document','POST',{...rc,payment:{...rc.payment,date:'2999-01-01'}},'owner',400);
  const invoiceId=docs.at(-1).body&&('doc-'+r1.number);
  await req('orders/'+m1.id+'/official-document','POST',rc);d=docs.at(-1).body;
  check(d.type===400&&!d.income&&d.linkedDocumentIds?.[0]===invoiceId&&d.payment[0].type===4&&Math.round(d.payment[0].price*100)===total&&d.payment[0].transactionId==='BANK-777','a receipt (400) linked to the invoice, paid by transfer with the reference');
- order=(await req('orders/'+m1.id)).order;check(order.gi_receipt&&order.invoice_file_id===r1.file_id,'the receipt is kept; the invoice stays the order document');
+ order=(await req('orders/'+m1.id)).order;check(order.gi_receipt&&order.gi_receipt.file_id&&order.invoice_file_id===r1.file_id,'the receipt is kept; the invoice stays the order document');
  await req('orders/'+m1.id+'/official-document','POST',rc,'owner',409);check((await req('orders/'+m1.id+'/official-document')).state.allowed===null,'invoice and receipt issued: nothing more');
 
  // Paid with no document yet: one tax invoice-receipt.

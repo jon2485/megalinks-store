@@ -42,6 +42,7 @@ body:has(.admin-design-v172) [data-slot=dialog-content]:has(.od-form){width:min(
 .od-form .om-pay-note{margin:0;font-size:14px;color:#55687f}
 .od-bottom{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:stretch}
 .od-form .om-result{display:grid;gap:4px}
+.od-actions .om-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px}
 /* The page button and card rows */
 .monthly-order-actions .od-open{display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .od-doc.is-done small{color:#16794a;font-weight:600}

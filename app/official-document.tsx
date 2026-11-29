@@ -8,7 +8,7 @@ import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
 import {api,useData} from '@/lib/client';
 import type {Row} from '@/lib/shared';
-import {officialState,officialLabels,officialTypes,officialTotals,officialPaymentMethods,type OfficialType,type OfficialDoc} from '@/lib/official-document-state';
+import {officialState,officialLabels,officialTypes,officialTotals,officialPaymentMethods,validTaxId,type OfficialType,type OfficialDoc} from '@/lib/official-document-state';
 import {orderMoney,orderTimestamp} from './order-presentation';
 import {ErrorBox,type Ctx} from './workspace';
 import './official-document.css';
@@ -48,7 +48,7 @@ function OfficialDocumentForm({ctx,id,d,close}:{ctx:Ctx;id:string;d:Row;close:()
  const totals=officialTotals(centsLines.map(l=>({amount_cents:Number.isFinite(l.amount_cents)?l.amount_cents:0})),d.vat_percent);
  const amount=receipt?toCents(f.paid):totals.total,label=type?officialLabels[type]:'',name=String(f.client_name||'').trim();
  const invoice=s.docs.invoice as OfficialDoc|null;
- const missing=!type?s.next:name.length<2?'השם במסמך':!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(f.email||'').trim())?'מייל לשליחה':f.tax_id&&!/^\d{5,9}$/.test(String(f.tax_id).replace(/[\s-]/g,''))?'ח.פ / ת.ז תקין':!receipt&&(!lines.length||centsLines.some(l=>l.description.length<2||!Number.isFinite(l.amount_cents)||!l.amount_cents))?'תיאור וסכום לכל שורה':withPayment&&!f.date?'תאריך התשלום':!(amount>0)?'סכום':!confirmed?'אישור השם והסכום':'';
+ const missing=!type?s.next:name.length<2?'השם במסמך':!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(f.email||'').trim())?'מייל לשליחה':f.tax_id&&!validTaxId(f.tax_id)?'ח.פ / ת.ז תקין':!receipt&&(!lines.length||centsLines.some(l=>l.description.length<2||!Number.isFinite(l.amount_cents)||!l.amount_cents))?'תיאור וסכום לכל שורה':withPayment&&!f.date?'תאריך התשלום':!(amount>0)?'סכום':!confirmed?'אישור השם והסכום':'';
  if(done)return <div className="od-form" dir="rtl"><div className="om-result is-ok" role="status"><strong>{done.label} מס׳ {done.number} הופקה</strong><span>{done.mail_status==='failed'?'המסמך הופק, אבל המייל ללקוח לא נשלח. אפשר לשלוח שוב ממסך התראות ודיוור.':'המסמך נשלח במייל אל '+f.email+'.'}</span></div><div className="om-pay-actions od-actions">{(done.file_id||done.url)&&<a className="om-btn" href={done.file_id?'/api/files/'+encodeURIComponent(done.file_id):done.url} target={done.file_id?undefined:'_blank'} rel="noopener noreferrer"><Download size={17} aria-hidden="true"/>הורדת המסמך</a>}<button type="button" className="om-btn is-primary" onClick={close}>סיום</button></div></div>;
  const submit=async(e:React.FormEvent)=>{e.preventDefault();if(lock.current||missing||!type)return;lock.current=true;setBusy(true);setError('');
   try{const r=await ctx.run(()=>api('orders/'+encodeURIComponent(id)+'/official-document','POST',{type,confirmed:true,client_name:name,tax_id:String(f.tax_id||'').replace(/[\s-]/g,''),email:String(f.email).trim(),remarks:f.remarks,lines:receipt?[]:centsLines,payment:withPayment?{method:f.method,date:f.date,reference:f.reference,amount_cents:receipt?amount:totals.total}:undefined,expected_total_cents:amount}),label+' הופקה בחשבונית ירוקה');setDone(r);}
