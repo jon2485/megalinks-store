@@ -54,8 +54,8 @@ const html=m.quoteMailHtml(view,'דני','https://app.example',false);
 assert(!leak.test(html.replace(/#[0-9a-f]{6}/gi,'').replace(/font-weight:\d+|font-size:\d+px|padding:[^;"]+|max-width:\d+px|border-radius:\d+px|line-height:[\d.]+/g,'')),'the e-mail must not carry cost, profit or supplier');
 for(const text of ['הצעת מחיר מס׳ 1042','run-shop.example','אתר א','https://a.example','₪1,000','₪850','₪1,240','₪1,450','₪210','-15%','-14%','בתוקף עד','https://app.example/catalog?quote=q1'])assert(html.includes(text),'e-mail misses '+text);
 assert(m.quoteMailHtml(view,'דני','https://app.example',true).includes('בתוקף לעוד 24 שעות'));
-// one text size in the e-mail: 16px everywhere, but the title, the logo, the final price and the button
-{const sizes=[...new Set(html.match(/font-size:\d+px/g))].sort();assert.deepEqual(sizes,['font-size:16px','font-size:18px','font-size:20px','font-size:22px','font-size:24px']);assert(!/Heebo/.test(html));}
+// design A (owner 29.11.2026): the site font with a safe fallback, the dark logo, no text smaller than 13px
+{const sizes=[...new Set(html.match(/font-size:\d+px/g))].map(s=>Number(s.match(/\d+/)[0])).filter(n=>n>0);assert(Math.min(...sizes)>=13,'no tiny text');assert(html.includes('Heebo,Arial'));assert(html.includes('https://app.example/brand/megalinks-logo-dark.png'));assert(html.includes('https://app.example/brand/heebo-variable.ttf'));}
 // a price above the list price is never shown as a "discount"
 const up=await m.customerQuote(record('q-up',{...base,items:[{website_id:'a',price_cents:110000,list_cents:100000}]}));
 assert.equal(up.items[0].before_cents,110000);assert.equal(up.saving_cents,0);
@@ -100,13 +100,13 @@ assert.equal(JSON.parse(T.records.get('q7').data).status,'ordered');assert.equal
 // --- 6. the PDF: built from the customer's view, with a link for every site and for the button ---
 {const pdfOut=await build({stdin:{contents:"export {makePriceQuotePdf} from './lib/price-quote-pdf';export {PDFDocument,PDFName,PDFArray,PDFDict} from 'pdf-lib';",resolveDir:process.cwd()},bundle:true,platform:'node',format:'esm',write:false});
  const pm=await import('data:text/javascript;base64,'+Buffer.from(pdfOut.outputFiles[0].text).toString('base64'));
- const bytes=await pm.makePriceQuotePdf(view,'דני','https://app.example/catalog?quote=q1',readFileSync('public/brand/pdf-hebrew.ttf'),readFileSync('public/brand/megalinks-logo.png'));
+ const bytes=await pm.makePriceQuotePdf(view,'דני','https://app.example/catalog?quote=q1',readFileSync('public/brand/pdf-heebo-regular.ttf'),readFileSync('public/brand/megalinks-logo-dark.png'),readFileSync('public/brand/pdf-heebo-extrabold.ttf'));
  const doc=await pm.PDFDocument.load(bytes);assert.equal(doc.getPageCount(),1);
  const annots=doc.getPage(0).node.lookup(pm.PDFName.of('Annots'),pm.PDFArray),uris=[];
  for(let i=0;i<annots.size();i++)uris.push(annots.lookup(i,pm.PDFDict).lookup(pm.PDFName.of('A'),pm.PDFDict).lookup(pm.PDFName.of('URI')).decodeText());
  assert.deepEqual(uris.sort(),['https://a.example','https://app.example/catalog?quote=q1','https://b.example'].sort());
  // 40 sites: more than one page, still one link per site and one button
  const many={...view,count:40,items:Array.from({length:40},(_,i)=>({website_id:'w'+i,name:'אתר '+i,url:'https://s'+i+'.example',before_cents:50000,price_cents:45000}))};
- const big=await pm.PDFDocument.load(await pm.makePriceQuotePdf(many,'דני','https://app.example/catalog?quote=q1',readFileSync('public/brand/pdf-hebrew.ttf'),readFileSync('public/brand/megalinks-logo.png')));
+ const big=await pm.PDFDocument.load(await pm.makePriceQuotePdf(many,'דני','https://app.example/catalog?quote=q1',readFileSync('public/brand/pdf-heebo-regular.ttf'),readFileSync('public/brand/megalinks-logo-dark.png'),readFileSync('public/brand/pdf-heebo-extrabold.ttf')));
  assert(big.getPageCount()>1);let links=0;for(const pg of big.getPages()){const a=pg.node.lookup(pm.PDFName.of('Annots'));if(a)links+=a.size();}assert.equal(links,41);}
 console.log('price-quotes: ok');

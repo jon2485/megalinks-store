@@ -185,41 +185,67 @@ function quoteMailText(v:Row,name:string,reminder:boolean){
   ...v.items.map((i:Row,n:number)=>(n+1)+'. '+i.name+' ('+i.url+'): '+ils(i.before_cents)+' לפני הנחה, '+ils(i.price_cents)+' אחרי הנחה'+(i.percent_off?' ('+i.percent_off+'% הנחה)':'')),
   'סה״כ: '+ils(v.total_cents)+' לפני מע״מ (במקום '+ils(v.before_cents)+(v.percent_off?', '+v.percent_off+'% הנחה':'')+').','ההצעה בתוקף עד '+dateTimeHe(v.expires)+'.'].join('\n');
 }
-// One font and one text size (16px) for everything; only the title and the final price are larger. Mail programs do
-// not load web fonts, so the font is one every computer and phone has.
+// Design A (owner approved 29.11.2026, /mnt/project-files/quote-email-mockup): white header with the dark logo and a
+// teal-blue strip, the price in a navy card, a blue-teal button, the sites in two-column rows (no five-column table,
+// so nothing is squeezed on a phone). The site font Heebo comes from the site itself (/brand/heebo-variable.ttf); mail programs that do not load web fonts (Gmail)
+// fall back to Arial. Tables, inline styles and bgcolor only, so Gmail and Outlook keep the layout.
 export function quoteMailHtml(v:Row,name:string,origin:string,reminder:boolean){
- const e=escapeHtml,font="Arial,'Segoe UI',Helvetica,sans-serif",link=origin+'/catalog?quote='+encodeURIComponent(v.id);
- const cell='padding:13px 16px;border-bottom:1px solid #edf1f6;font-size:16px;line-height:1.4;font-family:'+font;
- const row=(label:string,value:string,style='',last=false)=>`<tr><td style="${cell};color:#3d526a${last?';border-bottom:0':''}${/background:#[0-9a-f]+/.exec(style)?.[0]?';'+/background:#[0-9a-f]+/.exec(style)![0]:''}">${label}</td><td align="left" style="${cell};font-weight:bold;color:#09234b;${style}${last?';border-bottom:0':''}">${value}</td></tr>`;
- const off=(n:number)=>n>0?`<span style="display:inline-block;background:#e7f7ed;color:#15803d;font-size:16px;font-weight:bold;padding:2px 8px;border-radius:8px;font-family:${font}" dir="ltr">-${n}%</span>`:'';
- const site=(i:Row,n:number)=>`<tr><td style="${cell};color:#52677e;width:28px">${n+1}</td><td style="${cell}"><span style="font-weight:bold;color:#09234b">${e(i.name)}</span><br><a href="${e(i.url)}" style="font-size:16px;color:#1467cf;font-family:${font}" dir="ltr">${e(String(i.url).replace(/^https?:\/\/(www\.)?/,'').replace(/\/$/,''))}</a></td><td align="left" style="${cell};color:#7a8aa0;white-space:nowrap">${i.before_cents>i.price_cents?'<s>'+e(ils(i.before_cents))+'</s>':''}</td><td align="left" style="${cell};white-space:nowrap">${off(i.percent_off)}</td><td align="left" style="${cell};font-weight:bold;color:#09234b;white-space:nowrap">${e(ils(i.price_cents))}</td></tr>`;
- const th=(t:string,a='right')=>`<th align="${a}" style="padding:11px 16px;background:#f5f8fc;border-bottom:1px solid #e3eaf3;font-size:16px;color:#52677e;font-weight:bold;font-family:${font};white-space:nowrap">${t}</th>`;
- const p='margin:0 0 18px;font-size:16px;line-height:1.6;color:#22364f;font-family:'+font;
- return `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>הצעת מחיר מס׳ ${e(v.number)}</title></head><body style="margin:0;background:#e9eef5;padding:24px 12px;font-family:${font}">
-<table role="presentation" dir="rtl" cellpadding="0" cellspacing="0" align="center" style="width:100%;max-width:680px;background:#ffffff;border-radius:18px;overflow:hidden">
-<tr><td style="background:#0b2850;padding:22px 28px"><table role="presentation" dir="rtl" width="100%" cellpadding="0" cellspacing="0"><tr><td style="font-size:24px;font-weight:bold;color:#ffffff;font-family:${font}">MegaLinks</td><td align="left" style="font-size:16px;font-weight:bold;color:#ffffff;font-family:${font}">${reminder?'תזכורת':(v.revised?'הצעת מחיר מתוקנת מס׳ ':'הצעת מחיר מס׳ ')+e(v.number)}</td></tr></table></td></tr>
-<tr><td style="padding:28px">
-<h1 style="margin:0 0 10px;font-size:22px;line-height:1.35;font-weight:bold;color:#09234b;font-family:${font}">${reminder?'ההצעה שלך בתוקף לעוד 24 שעות':(v.revised?'הצעת מחיר מתוקנת':'הצעת מחיר')+(v.domain?' לאתר <span dir="ltr">'+e(v.domain)+'</span>':'')}</h1>
-<p style="${p}">שלום ${e(name||'')}, ${reminder?'קיבלת מאיתנו הצעת מחיר ועוד לא אישרת אותה.':v.revised?'מצורפת ההצעה המתוקנת, לבקשתך. ההצעה הקודמת אינה תקפה עוד.':'זו ההצעה שהכנו עבורך.'}</p>
-<table role="presentation" dir="rtl" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e3eaf3;border-radius:14px;border-collapse:separate;overflow:hidden">
-${row('מספר הצעה',e(v.number))}${v.domain?row('לאתר','<span dir="ltr">'+e(v.domain)+'</span>'):''}${v.budget_ils?row('תקציב',e(ils(v.budget_ils*100))):''}${row('כמות אתרים',String(v.count))}${v.before_cents>v.total_cents?row('מחיר מחירון','<s>'+e(ils(v.before_cents))+'</s>','color:#7a8aa0;font-weight:normal'):''}${v.percent_off?row('הנחה',off(v.percent_off)+' &nbsp;'+e(ils(v.saving_cents)),'color:#15803d'):''}${row('מחיר אחרי הנחה (לפני מע״מ)',e(ils(v.total_cents)),'font-size:20px;background:#f2f7ff')}${row('בתוקף עד',e(dateTimeHe(v.expires)),'color:#9a5b00',true)}
-</table>
-<h2 style="margin:24px 0 8px;font-size:16px;font-weight:bold;color:#3d526a;font-family:${font}">האתרים בהצעה</h2>
-<table dir="rtl" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e3eaf3;border-radius:14px;border-collapse:separate;overflow:hidden"><tr>${th('#')}${th('שם האתר וכתובת')}${th('מחירון','left')}${th('הנחה','left')}${th('אחרי הנחה','left')}</tr>${v.items.map(site).join('')}</table>
-<table role="presentation" dir="rtl" cellpadding="0" cellspacing="0" style="width:100%;margin-top:24px"><tr><td align="center"><a href="${e(link)}" style="display:block;background:#f47b16;color:#ffffff;text-decoration:none;font-size:18px;font-weight:bold;padding:17px 20px;border-radius:14px;text-align:center;font-family:${font}">${reminder?'לצפייה בהצעה ולאישור':'אישור ההצעה והוספה לסל'}</a></td></tr></table>
-<p style="margin:18px 0 0;font-size:16px;line-height:1.6;color:#52677e;font-family:${font}">הכפתור מעביר למערכת מגה לינקס ומוסיף את האתרים לסל במחירי ההצעה. המחירים לפני מע״מ. המחירים המיוחדים חלים על ההצעה כולה: הסרת אתר מהסל מחזירה את שאר האתרים למחיר הרגיל. אחרי ${e(dateTimeHe(v.expires))} המחירים המיוחדים לא יחולו.</p>
-</td></tr></table></body></html>`;
+ const e=escapeHtml,F="Heebo,Arial,Helvetica,sans-serif",link=origin+'/catalog?quote='+encodeURIComponent(v.id);
+ const navy='#071f4b',copy='#425574',muted='#6a7d92',line='#e3edf4',blue='#0579d7',strike='#8a98a8',green='#0f8a4a';
+ const title=(v.revised?'הצעת מחיר מתוקנת מס׳ ':'הצעת מחיר מס׳ ')+e(v.number);
+ const pill=reminder?'תזכורת · הצעה מס׳ '+e(v.number):(v.revised?'הצעה מתוקנת מס׳ ':'הצעה מס׳ ')+e(v.number);
+ const items:Row[]=v.items||[],discount=v.before_cents>v.total_cents;
+ const site=(i:Row,n:number)=>{const last=n===items.length-1,url=String(i.url||'');return `<tr><td style="padding:16px 0;${last?'':'border-bottom:1px solid '+line}">
+<table role="presentation" dir="rtl" width="100%" cellpadding="0" cellspacing="0"><tr>
+<td width="38" valign="top" style="padding-top:2px"><div style="width:30px;height:30px;line-height:30px;border-radius:15px;background:#e8f8fb;color:#007f8c;font-family:${F};font-size:14px;font-weight:700;text-align:center">${n+1}</div></td>
+<td valign="top" style="font-family:${F}"><div style="font-size:17px;font-weight:700;color:${navy};line-height:1.4;font-family:${F}">${e(i.name)}</div>${url?`<a href="${e(url)}" dir="ltr" style="color:${blue};text-decoration:none;font-size:14px;font-family:${F}">${e(url.replace(/^https?:\/\/(www\.)?/,'').replace(/\/$/,''))}</a>`:''}</td>
+<td valign="top" align="left" style="font-family:${F};white-space:nowrap"><div style="font-size:19px;font-weight:800;color:${navy};line-height:1.4;font-family:${F}">${e(ils(i.price_cents))}</div>${i.before_cents>i.price_cents?`<div style="font-size:14px;line-height:1.6;font-family:${F}"><s style="color:${strike}">${e(ils(i.before_cents))}</s>${i.percent_off>0?`&nbsp;&nbsp;<span dir="ltr" style="color:${green};font-weight:700">-${i.percent_off}%</span>`:''}</div>`:''}</td>
+</tr></table></td></tr>`;};
+ const fine=['המחירים לפני מע״מ.','הכפתור מעביר למערכת מגה לינקס ומוסיף את האתרים לסל במחירי ההצעה.','המחירים המיוחדים חלים על ההצעה כולה: הסרת אתר מהסל מחזירה את שאר האתרים למחיר הרגיל.','אחרי '+e(dateTimeHe(v.expires))+' המחירים המיוחדים לא יחולו.'];
+ const card=`<div style="font-size:15px;color:#d4eaf4;font-weight:500;font-family:${F}">${v.count>1?'המחיר שלך לכל '+e(v.count)+' האתרים':'המחיר שלך'} (לפני מע״מ)</div>
+<div style="font-size:42px;line-height:1.2;font-weight:800;color:#ffffff;margin:6px 0 10px;font-family:${F}">${e(ils(v.total_cents))}</div>
+${discount?`<div style="font-size:16px;line-height:1.7;color:#d4eaf4;font-family:${F}">במקום <s>${e(ils(v.before_cents))}</s>&nbsp;&nbsp;<span style="display:inline-block;padding:2px 10px;border-radius:8px;background:#16c7d4;color:#04283a;font-weight:800;white-space:nowrap">חוסכים ${e(ils(v.saving_cents))}${v.percent_off?' · <span dir="ltr">-'+e(v.percent_off)+'%</span>':''}</span></div>`:''}
+${v.budget_ils?`<div style="font-size:15px;line-height:1.7;color:#d4eaf4;font-family:${F}">תקציב: <b style="color:#ffffff">${e(ils(v.budget_ils*100))}</b></div>`:''}
+<div style="height:1px;background:#2a4d70;margin:18px 0 14px;line-height:1px;font-size:0">&nbsp;</div>
+<div style="font-size:15px;color:#d4eaf4;font-family:${F}">בתוקף עד <b style="color:#ffd28a">${e(dateTimeHe(v.expires))}</b></div>`;
+ return `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><style>@font-face{font-family:Heebo;src:url("${e(origin)}/brand/heebo-variable.ttf") format("truetype");font-style:normal;font-weight:100 900}</style></head><body style="margin:0;padding:0;background:#eef3f8;font-family:${F}">
+<table role="presentation" dir="rtl" width="100%" cellpadding="0" cellspacing="0" bgcolor="#eef3f8" style="background:#eef3f8"><tr><td align="center" style="padding:28px 12px">
+<table role="presentation" dir="rtl" width="100%" cellpadding="0" cellspacing="0" style="max-width:640px;background:#ffffff;border-radius:20px;overflow:hidden;box-shadow:0 6px 24px rgba(7,31,75,.08)">
+<tr><td height="6" bgcolor="${blue}" style="height:6px;line-height:6px;font-size:0;background-color:${blue};background-image:linear-gradient(90deg,#5b7cf0,#16c7d4)">&nbsp;</td></tr>
+<tr><td style="padding:26px 32px 22px;border-bottom:1px solid ${line}"><table role="presentation" dir="rtl" width="100%" cellpadding="0" cellspacing="0"><tr>
+<td valign="middle"><img src="${e(origin)}/brand/megalinks-logo-dark.png" width="170" alt="MegaLinks" style="display:block;width:170px;max-width:100%;height:auto;border:0;font-family:${F};font-size:22px;font-weight:700;color:${navy}"></td>
+<td valign="middle" align="left"><span style="display:inline-block;padding:7px 14px;border-radius:999px;background:#eff7fd;border:1px solid #cfe5ef;font-family:${F};font-size:14px;font-weight:700;color:#075b9b;white-space:nowrap">${pill}</span></td>
+</tr></table></td></tr>
+<tr><td style="padding:30px 32px 8px">
+<h1 style="margin:0 0 8px;font-family:${F};font-size:28px;line-height:1.3;font-weight:800;color:${navy}">${reminder?'ההצעה שלך בתוקף לעוד 24 שעות':(v.revised?'הצעת מחיר מתוקנת':'הצעת מחיר')+(v.domain?' לאתר <span dir="ltr">'+e(v.domain)+'</span>':'')}</h1>
+<p style="margin:0;font-family:${F};font-size:17px;line-height:1.6;color:${copy}">שלום ${e(name||'')}, ${reminder?'קיבלת מאיתנו הצעת מחיר מס׳ '+e(v.number)+' ועוד לא אישרת אותה.':v.revised?'מצורפת ההצעה המתוקנת, לבקשתך. ההצעה הקודמת אינה תקפה עוד.':'זו ההצעה שהכנו עבורך.'}</p>
+</td></tr>
+<tr><td style="padding:22px 32px 0"><table role="presentation" dir="rtl" width="100%" cellpadding="0" cellspacing="0" bgcolor="${navy}" style="border-radius:18px;background-color:${navy};background-image:linear-gradient(135deg,#071f42,#0d3a5b)"><tr><td style="padding:24px 26px;font-family:${F}">
+${card}
+</td></tr></table></td></tr>
+<tr><td style="padding:20px 32px 0"><table role="presentation" dir="rtl" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" bgcolor="${blue}" style="border-radius:14px;background-color:${blue};background-image:linear-gradient(90deg,#0579d7,#0aa6c2)"><a href="${e(link)}" style="display:block;padding:18px 20px;font-family:${F};font-size:19px;font-weight:800;color:#ffffff;text-decoration:none;border-radius:14px">${reminder?'לצפייה בהצעה ולאישור':'אישור ההצעה והוספה לסל'}</a></td></tr></table>
+<p style="margin:10px 0 0;text-align:center;font-family:${F};font-size:14px;color:${muted}">האתרים ייכנסו לסל במחירי ההצעה</p></td></tr>
+<tr><td style="padding:30px 32px 0">
+<table role="presentation" dir="rtl" width="100%" cellpadding="0" cellspacing="0"><tr><td style="font-family:${F};font-size:19px;font-weight:800;color:${navy};padding-bottom:4px;border-bottom:2px solid ${navy}">האתרים בהצעה</td><td align="left" style="font-family:${F};font-size:14px;color:${muted};padding-bottom:4px;border-bottom:2px solid ${navy};white-space:nowrap">${v.count===1?'אתר אחד':e(v.count)+' אתרים'}</td></tr></table>
+<table role="presentation" dir="rtl" width="100%" cellpadding="0" cellspacing="0">${items.map(site).join('')}</table>
+<table role="presentation" dir="rtl" width="100%" cellpadding="0" cellspacing="0" bgcolor="#f5fbff" style="background:#f5fbff;border:1px solid #cfe5ef;border-radius:12px"><tr>
+<td style="padding:14px 18px;font-family:${F};font-size:16px;font-weight:700;color:${copy};white-space:nowrap">סה״כ לפני מע״מ</td>
+<td align="left" style="padding:14px 18px;font-family:${F};white-space:nowrap">${discount?`<s style="font-size:14px;color:${strike}">${e(ils(v.before_cents))}</s>&nbsp;&nbsp;`:''}<b style="font-size:21px;color:${navy}">${e(ils(v.total_cents))}</b></td></tr></table>
+</td></tr>
+<tr><td style="padding:26px 32px 30px">${fine.map(t=>`<p style="margin:0 0 6px;font-family:${F};font-size:14px;line-height:1.6;color:${muted}">• ${t}</p>`).join('')}</td></tr>
+<tr><td bgcolor="#f5f8fc" style="background:#f5f8fc;padding:18px 32px;border-top:1px solid ${line};font-family:${F};font-size:13px;color:#7b8796;text-align:center">מגה לינקס · בניית קישורים חיצוניים · כתיבת תוכן · כתבות יח״צ</td></tr>
+</table></td></tr></table></body></html>`;
 }
 /** The quote as a PDF file: the customer's view only, with the brand font and logo. */
 export async function quotePdfFile(id:string,origin:string){
  const q=await load(id);assert((q.items||[]).length,'אין אתרים בהצעה');
  const assets=(env as typeof env & {ASSETS?:Fetcher}).ASSETS;assert(assets,'קבצי הפקת המסמך אינם זמינים',503);
- const [font,logo,customer,sites]=await Promise.all([assets.fetch(new Request(origin+'/brand/pdf-hebrew.ttf')),assets.fetch(new Request(origin+'/brand/megalinks-logo.png')),one('SELECT name FROM users WHERE id=?',q.user_id),pricedFor(q.user_id,q.items.map((i:Item)=>i.website_id))]);
- assert(font.ok&&logo.ok,'קבצי המיתוג להפקת PDF אינם זמינים',503);
+ const [font,bold,logo,customer,sites]=await Promise.all([assets.fetch(new Request(origin+'/brand/pdf-heebo-regular.ttf')),assets.fetch(new Request(origin+'/brand/pdf-heebo-extrabold.ttf')),assets.fetch(new Request(origin+'/brand/megalinks-logo-dark.png')),one('SELECT name FROM users WHERE id=?',q.user_id),pricedFor(q.user_id,q.items.map((i:Item)=>i.website_id))]);
+ assert(font.ok&&bold.ok&&logo.ok,'קבצי המיתוג להפקת PDF אינם זמינים',503);
  // A draft has no sending date yet: the list prices and the expiry are the ones it would get if sent now.
  const view=await customerQuote(q.sent_at?q:{...q,items:cleanItems(q.items,sites),expires:new Date(Date.now()+days(q.days)*DAY).toISOString()});
  const {makePriceQuotePdf}=await import('./price-quote-pdf');
- const bytes=await makePriceQuotePdf(view,customer?.name||'',origin+'/catalog?quote='+encodeURIComponent(q.id),new Uint8Array(await font.arrayBuffer()),new Uint8Array(await logo.arrayBuffer()));
+ const bytes=await makePriceQuotePdf(view,customer?.name||'',origin+'/catalog?quote='+encodeURIComponent(q.id),new Uint8Array(await font.arrayBuffer()),new Uint8Array(await logo.arrayBuffer()),new Uint8Array(await bold.arrayBuffer()));
  return {filename:'megalinks-quote-'+q.number+'.pdf',bytes};
 }
 /** The maintenance tick: one reminder, 24 hours before a sent quote expires. */
