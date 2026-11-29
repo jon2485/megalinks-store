@@ -29,7 +29,9 @@ assert.ok(mail.cancelledEmailHtml({...base,note:'x',full:false}).includes('שי�
 assert.ok(!mail.cancelledEmailHtml({...base,note:'x',full:true}).includes('הזיכוי'),'no refund row without a refund');
 assert.ok(mail.cancelledText({...base,note:'סיבה',full:true,refund:'₪1'}).includes('סיבת הביטול:\nסיבה'));
 const published=mail.publishedEmailHtml({...base,publishedUrl:'https://www.site.example.test/news/story-1',publishedOn:'22.11.2026'});
-for(const part of ['המאמר שלך פורסם באתר אתר בדיקה','המאמר פורסם','הקישור לכתבה','www.site.example.test/news/story-1','href="https://www.site.example.test/news/story-1"','לצפייה בכתבה שפורסמה','תאריך הפרסום','22.11.2026','כניסה לאזור האישי'])assert.ok(published.includes(part),'published missing: '+part);
+// Owner (29.11.2026): only the button leads to the article; the address is not written out as well.
+assert.ok(!published.includes('>www.site.example.test/news/story-1<'),'no written-out link');
+for(const part of ['המאמר שלך פורסם באתר אתר בדיקה','המאמר פורסם','href="https://www.site.example.test/news/story-1"','לצפייה בכתבה שפורסמה','תאריך הפרסום','22.11.2026','כניסה לאזור האישי'])assert.ok(published.includes(part),'published missing: '+part);
 assert.ok(mail.publishedText({...base,publishedUrl:'https://x.test/a'}).includes('הקישור לכתבה:\nhttps://x.test/a'));
 for(const page of [html,text,cancelled,published,mail.cancelledText({...base,note:'x',full:true}),mail.publishedText({...base,publishedUrl:'https://x.test/a'})])assert.ok(!/ספק/.test(page),'the customer never reads about the supplier');
 writeFileSync('.sites-runtime/article-cancelled-mail.html',cancelled);writeFileSync('.sites-runtime/article-published-mail.html',published);
