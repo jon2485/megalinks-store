@@ -1,0 +1,31 @@
+/* Owner 29.11.2026 (approved mockup): category sheet groups get their own color and icon, the category trigger and
+   the apply button stand out, and hover on a category or a site card responds more strongly. Selected stays blue. */
+html body .catalog-category-sheet .catalog-cat-group{--g:#1673e6;--gs:#eaf2fe}
+html body .catalog-category-sheet .catalog-cat-group[data-g="2"]{--g:#0e9f7a;--gs:#e6f7f1}
+html body .catalog-category-sheet .catalog-cat-group[data-g="3"]{--g:#ea7317;--gs:#fff1e5}
+html body .catalog-category-sheet .catalog-cat-group[data-g="4"]{--g:#7b4ee8;--gs:#f1ecfe}
+html body .catalog-category-sheet .catalog-cat-group[data-g="5"]{--g:#51627a;--gs:#eef1f5}
+html body .catalog-category-sheet .catalog-cat-group-title{margin:18px 2px 12px!important;gap:10px!important;font:800 17px/1.2 Heebo,Arial,sans-serif!important;color:var(--g)!important}
+html body .catalog-category-sheet .catalog-cat-group-title::after{height:2px!important;border-radius:2px;background:linear-gradient(270deg,var(--g),#ffffff00)!important;opacity:.35}
+html body .catalog-category-sheet .catalog-cat-group-icon{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:var(--g);color:#fff;font-style:normal;box-shadow:0 6px 14px -6px var(--g)}
+html body .catalog-category-sheet .catalog-cat-group-icon svg{width:19px;height:19px}
+html body .catalog-category-sheet label.catalog-cat-chip{transition:transform .15s ease-out,box-shadow .2s,background-color .2s,color .2s!important}
+
+/* Category trigger: solid blue instead of white. */
+html body .azure-catalog.catalog-approved-home .catalog-results-toolbar .catalog-home-category-trigger:not(#tt):not(#hl){position:relative;background:linear-gradient(180deg,#006ef6,#1467cf)!important;color:#fff!important;border:1px solid #1467cf!important;font-weight:800!important;font-size:16px!important;box-shadow:inset 0 1px 0 #ffffff59,0 12px 24px -10px #1673e6cc!important}
+html body .azure-catalog.catalog-approved-home .catalog-results-toolbar .catalog-home-category-trigger:not(#tt):not(#hl) svg{color:#fff!important}
+html body .azure-catalog.catalog-approved-home .catalog-results-toolbar .catalog-home-category-trigger:not(#tt):not(#hl)::before{content:'';position:absolute;inset:-4px;border-radius:inherit;border:2px solid #1673e64d;pointer-events:none}
+
+/* Apply button: taller, with a halo and an arrow. */
+html body .catalog-category-sheet .catalog-sheet-primary{height:56px!important;font-size:17.5px!important;font-weight:800!important}
+html body .catalog-category-sheet .catalog-sheet-primary:not(:disabled){box-shadow:inset 0 1px 0 #ffffff66,0 0 0 4px #1673e626,0 14px 28px -10px #1673e6!important}
+html body .catalog-category-sheet .catalog-sheet-primary::after{content:'←';margin-inline-start:10px;font-weight:800}
+
+@media(hover:hover) and (pointer:fine){
+ html body .azure-catalog.catalog-approved-home .catalog-results-toolbar .catalog-home-category-trigger:not(#tt):not(#hl):hover{filter:brightness(1.06)}
+ html body .catalog-category-sheet label.catalog-cat-chip:not([data-on=true]):hover{transform:translateY(-3px) scale(1.03)!important;background:var(--gs)!important;color:var(--g)!important;box-shadow:0 0 0 2px var(--g),0 12px 22px -10px var(--g)!important}
+ html body .catalog-category-sheet label.catalog-cat-chip:not([data-on=true]):hover::after{color:var(--g)!important}
+ html body .azure-catalog .publication-catalog-card.pc-apple:hover,html body .publication-catalog-card.pc-apple:hover{transform:translateY(-8px) scale(1.015)!important;box-shadow:0 0 0 2px #1673e6,0 30px 50px -22px #0b2850a6!important;z-index:2}
+ html body .publication-catalog-card.pc-apple:hover .pc-logo{transform:scale(1.08) rotate(-3deg)}
+}
+@media(prefers-reduced-motion:reduce){html body .catalog-category-sheet label.catalog-cat-chip:hover,html body .publication-catalog-card.pc-apple:hover{transform:none!important}}
