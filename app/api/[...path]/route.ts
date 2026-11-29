@@ -51,7 +51,8 @@ import {adminUpdates,handleAdminUpdate,reopenAdminUpdate} from '@/lib/admin-upda
 import {israelDate} from '@/lib/admin-order-buckets';
 import {adminOrders,adminOrderCte} from '@/lib/admin-order-data';
 import {adminMonthReport} from '@/lib/admin-month-server';
-import {framedWorkbook,monthReportWorkbook} from '@/lib/admin-report-workbook';
+import {framedWorkbook} from '@/lib/admin-report-workbook';
+import {monthProfitWorkbook} from '@/lib/month-profit-workbook';
 import {adminOrderFilterLabels} from '@/lib/admin-order-buckets';
 import {adminLobbySearch} from '@/lib/admin-lobby-search';
 import {sheetsAdmin,receiveSheets} from '@/lib/sheets-sync';
@@ -1284,7 +1285,7 @@ if (p[0] === 'cart') {
         }
         if(p[1]==='month-close'){
             assert(method==='GET','פעולה לא נתמכת',405);const result=await adminMonthReport(query);if(query.get('export')!=='1')return response(result);
-            return new Response(monthReportWorkbook(result) as BodyInit,{headers:{'Content-Type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','Content-Disposition':'attachment; filename="monthly-summary-'+result.from+'-'+result.to+'.xlsx"','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
+            return new Response(monthProfitWorkbook(result) as BodyInit,{headers:{'Content-Type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','Content-Disposition':'attachment; filename="profit-report-'+result.from+'-'+result.to+'.xlsx"','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
         }
 
         if(p[1]==='unapplied-payments'){if(method==='GET'&&!p[2])return response(await adminUnappliedPayments());assert(method==='POST'&&p[2]==='handle'&&!p[3],'פעולה לא נתמכת',405);return response(await handleUnappliedPayment(u,await json(r)));}

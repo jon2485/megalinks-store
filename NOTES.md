@@ -2702,3 +2702,9 @@ Owner: "הגיע אבל לא מיושר לעברית. והתמונה עצמה ל
 - Font: Heebo from the site's own /brand/heebo-variable.ttf via @font-face, fallback Arial (Gmail strips web fonts, so Gmail shows Arial). This replaces the 27.11 "one font, one size 16px" rule; text now ranges 13-42px per the approved mockup.
 - PDF (lib/price-quote-pdf.ts) redrawn in the same look. New static fonts public/brand/pdf-heebo-regular.ttf and pdf-heebo-extrabold.ttf (instances of heebo-variable.ttf, OFL). `makePriceQuotePdf` takes an optional bold font as the 6th argument; the logo is now megalinks-logo-dark.png. Order statement and writing brief PDFs untouched (still pdf-hebrew.ttf).
 - tests/price-quotes.mjs updated for the new look (font, logo, min text size). Checked locally: e-mail desktop/mobile/Gmail fallback/reminder, PDF 1 page and 30 sites (3 pages, links per site).
+
+## דוח רווחים בייצוא לאקסל של "סגירת חודש" (29.11.2026, הבעלים אישר)
+- הכפתור "ייצוא לאקסל" במסך סגירת חודש מוריד עכשיו `profit-report-<from>-<to>.xlsx`: כותרת עם החודש והתקופה, שורת סיכום (הכנסות, הזמנות, אתרים, מע״מ, כולל מע״מ, הוצאות, רווח, אחוז רווח), שורה לכל הזמנה (לקוח, מספר, תאריך, לפני מע״מ, הוצאות, רווח, מע״מ, כמות אתרים) ושורת סה״כ.
+- קבצים: `lib/styled-xlsx.ts` (כותב xlsx מעוצב משותף, RTL, הקפאה, סינון, פורמט ₪), `lib/month-profit-workbook.ts`, החיבור ב-`app/api/[...path]/route.ts`. `monthReportWorkbook` (לפי לקוח) נשאר בקוד ולא בשימוש בכפתור.
+- הזמנה בלי עלות מסומנת "חסרה עלות" ולא נכללת בסה״כ הוצאות ורווח (כמו במסך).
+- בדיקה `tests/admin-order-report.mjs` נכשלת כבר לפני השינוי בשורה 59 (הדוח מחזיר 0 הזמנות בנתוני הבדיקה). לא טופל.
