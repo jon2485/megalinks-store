@@ -1,6 +1,6 @@
 'use client';
 import React,{useMemo,useRef,useState} from 'react';
-import {ArrowLeftRight,ArrowRight,Bell,Box,Check,ChevronLeft,CreditCard,Download,ExternalLink,FileText,Globe,Link2,Mail,MoreHorizontal,Pencil,Plus,Search,Send,UserRound,X} from 'lucide-react';
+import {ArrowLeftRight,ArrowRight,Bell,Box,Check,ChevronDown,ChevronLeft,CreditCard,Download,ExternalLink,FileText,Globe,Link2,Mail,MoreHorizontal,Pencil,Plus,Search,Send,UserRound,X} from 'lucide-react';
 import {Input} from '@/components/ui/input';
 import {Textarea} from '@/components/ui/textarea';
 import {DropdownMenu,DropdownMenuContent,DropdownMenuItem,DropdownMenuSeparator,DropdownMenuTrigger} from '@/components/ui/dropdown-menu';
@@ -12,6 +12,7 @@ import {supplierPaymentMethods,supplierRequestKinds,supplierRequestStates,suppli
 import {openAddStock,openAddPoolStock,supplierKinds} from './supplier-pages';
 import type {Ctx} from './workspace';
 import './supplier-v2.css';
+import './supplier-order-articles.css';
 import {areaIcons} from './orders-area-head';
 import {AdminSupplierExchanges} from './admin-supplier-exchanges';
 
@@ -246,6 +247,33 @@ function PickSite({ctx,supplier:s,close}:{ctx:Ctx;supplier:Row;close:()=>void}){
  return <div className="om-pay-form"><div className="sv2-pick">{!state.data?<p className="sv2-loading">טוען אתרים…</p>:!sites.length?<p className="sv2-muted">לספק אין אתרים. צרפו אתר קודם.</p>:sites.map(w=><button key={w.id} type="button" onClick={()=>{close();setTimeout(()=>openAddStock(ctx,{...w,total:w.stock_total,used:w.stock_sent},ctx.refresh),50);}}><SiteBadge site={w}/><span><b>{w.name}</b><small>{w.stock_total==null?'התחשבנות חודשית · יעבור לחבילה':'נותרו '+w.stock_remaining+' מתוך '+w.stock_total}</small></span><ChevronLeft size={16} aria-hidden="true"/></button>)}</div><div className="om-pay-actions"><span className="om-foot-status">בחרו אתר</span><button type="button" className="om-btn" onClick={close}>ביטול</button></div></div>;
 }
 
+/* Owner 01.12.2026: the published-articles list of a supplier order, built to scan big orders (30+ articles).
+   Each row: article title, site name + site URL, cost, "צפייה בכתבה". On desktop a row opens to show the full link.
+   A per-site summary on top and a clear total at the bottom. */
+const siteHost=(u?:string)=>linkText(u).split('/')[0];
+function OrderArticles({ctx,articles,net,all,setAll}:{ctx:Ctx;articles:Row[];net:number|null;all:boolean;setAll:(v:boolean)=>void}){
+ const [open,setOpen]=useState<Record<string,boolean>>({});
+ const sites=useMemo(()=>{const m=new Map<string,Row>();for(const a of articles){const k=siteHost(a.website_url)||a.site_name||'';const g=m.get(k)||{key:k,name:a.site_name||k,url:a.website_url,count:0,sum:0,missing:false};g.count++;if(a.cost_cents==null)g.missing=true;else g.sum+=Number(a.cost_cents);m.set(k,g);}return [...m.values()].sort((x,y)=>y.sum-x.sum||y.count-x.count);},[articles]);
+ if(!articles.length)return <><div className="sv2-tools"><b className="sv2-h">הכתבות שפורסמו בהזמנה</b></div><div className="sv2-empty"><h3>אין כתבות בהזמנה</h3></div></>;
+ const LIMIT=40,list=all||articles.length<=LIMIT?articles:articles.slice(0,LIMIT),total=net==null?articles.reduce((n,a)=>n+Number(a.cost_cents||0),0):net;
+ return <>
+  <div className="sv2-tools"><b className="sv2-h">הכתבות שפורסמו בהזמנה</b><span className="sv2-muted">{articles.length} כתבות ב־{sites.length===1?'אתר אחד':sites.length+' אתרים'}</span><span className="sv2-muted soa-order" style={{marginInlineStart:'auto'}}>מהחדשה לישנה</span></div>
+  {sites.length>1&&<div className="soa-sites" aria-label="סיכום לפי אתר">{sites.map(g=><div key={g.key} className="soa-site"><span className="soa-site-name"><b>{g.name}</b>{g.url?<a className="sv2-lk" href={contentUrl(g.url)} target="_blank" rel="noreferrer"><bdi>{siteHost(g.url)}</bdi></a>:null}</span><span className="soa-site-sum"><span>{g.count===1?'כתבה אחת':g.count+' כתבות'}</span><b className="sv2-num">{g.missing?<em className="sv2-warn">חסרה עלות</em>:money(g.sum)}</b></span></div>)}</div>}
+  <div className="sv2-th soa-grid" aria-hidden="true"><span>#</span><span>כתבה ואתר</span><span className="soa-end">עלות</span><span/></div>
+  <div className="soa-list">{list.map((a:Row,i:number)=>{const href=contentUrl(a.url),isOpen=!!open[a.id];return <div key={a.id} className={'soa-row'+(isOpen?' is-open':'')}>
+   <div className="sv2-tr compact soa-grid">
+    <span className="sv2-n">{i+1}</span>
+    <div className="soa-title"><a href={'/admin-article/'+a.id} title={a.title||''} onClick={e=>{if(!plain(e))return;e.preventDefault();saveAdminViewState('content-parent','admin-articles');ctx.go('admin-article/'+a.id);}}>{a.title||'כתבה'}</a>
+     <div className="soa-meta"><span className="soa-where"><span className="soa-sitename">{a.site_name||siteHost(a.website_url)}</span>{a.website_url?<a className="sv2-lk" href={contentUrl(a.website_url)} target="_blank" rel="noreferrer"><bdi>{siteHost(a.website_url)}</bdi></a>:null}</span><span className="soa-when">פורסמה {dm(a.date)}{a.order_number&&<> · הזמנת לקוח <bdi>{orderNo(a.order_number)}</bdi></>}</span></div></div>
+    <span className="sv2-num soa-cost">{a.cost_cents==null?<em className="sv2-warn">חסרה</em>:money(a.cost_cents)}</span>
+    <div className="soa-acts">{href?<a className="sv2-btn tint soa-view" href={href} target="_blank" rel="noreferrer"><ExternalLink size={15} aria-hidden="true"/>צפייה בכתבה</a>:<span className="sv2-muted soa-nolink">אין קישור</span>}{href&&<button type="button" className="soa-more sv2-art-more" aria-expanded={isOpen} aria-label={isOpen?'הסתרת הקישור המלא':'הצגת הקישור המלא'} onClick={()=>setOpen(s=>({...s,[a.id]:!s[a.id]}))}><ChevronDown size={16} aria-hidden="true"/></button>}</div>
+   </div>
+   {isOpen&&href&&<div className="soa-full"><span>קישור מלא</span><a href={href} target="_blank" rel="noreferrer" dir="ltr">{a.url}</a></div>}
+  </div>;})}</div>
+  <div className="sv2-foot soa-foot"><span>{articles.length>LIMIT&&!all?<>מוצגות {LIMIT} מתוך {articles.length} כתבות · <button type="button" className="sv2-lk" onClick={()=>setAll(true)}>הצגת הכול</button></>:'סה״כ לפני מע״מ'}</span><span className="soa-total"><span>{articles.length} כתבות</span><b className="sv2-num">{money(total)}</b></span></div>
+ </>;
+}
+
 /* ---------- One monthly order ---------- */
 export function SupplierOrderPage({ctx,orderKey,kit}:{ctx:Ctx;orderKey:string;kit:SupplierKit}){
  const state=useData('admin/supplier-order?'+new URLSearchParams({key:orderKey}),ctx.revision),d:Row|undefined=state.data,[all,setAll]=useState(false),[busy,setBusy]=useState('');
@@ -255,7 +283,6 @@ export function SupplierOrderPage({ctx,orderKey,kit}:{ctx:Ctx;orderKey:string;ki
  const send=async()=>{setBusy('send');try{await ctx.run(()=>api('admin/supplier-order/send','POST',{key:o.key}),'פירוט ההזמנה נשלח לספק');}catch{}finally{setBusy('');}};
  const vat=o.vat==null?null:Number(o.vat),gross=o.total==null?null:Number(o.total),net=o.net==null?null:Number(o.net);
  const primary=o.status==='open'?<p className="sv2-note b">ההזמנה תיסגר ב־{d2(o.request_on)}, ואז תישלח לספק בקשת חשבונית.</p>:statement&&row.status==='invoice_review'?<button type="button" className="sv2-btn primary lg wide" onClick={()=>ctx.go('admin-supplier-invoice/'+row.statement_id)}><FileText size={17} aria-hidden="true"/>בדיקת החשבונית</button>:kit.canPay(row)&&o.status!=='paid'?<button type="button" className="sv2-btn primary lg wide" onClick={()=>kit.openPayment(ctx,row)}><CreditCard size={17} aria-hidden="true"/>דיווח תשלום לספק</button>:o.status==='paid'?<p className="sv2-note g"><Check size={15} aria-hidden="true"/> שולם ב־{d2(o.paid_on)}</p>:o.status==='awaiting'?<button type="button" className="sv2-btn primary lg wide" disabled={!!busy||statement} onClick={send}><Send size={17} aria-hidden="true"/>{statement?'ממתינה לחשבונית מהחשבון של הספק':'שליחת בקשת חשבונית'}</button>:null;
- const list=all?o.articles:o.articles.slice(0,8),cols={gridTemplateColumns:'26px minmax(150px,2fr) 90px 60px minmax(110px,1.2fr) 96px'};
  return <div className="sv2 sv2-print" dir="rtl">
   <nav className="sv2-crumb" aria-label="מיקום"><a href={'/admin-supplier/'+s.id} onClick={e=>{if(!plain(e))return;e.preventDefault();ctx.go('admin-supplier/'+s.id);}}>{s.name}</a><ChevronLeft size={14} aria-hidden="true"/><a href={'/admin-supplier-billing/'+s.id} onClick={e=>{if(!plain(e))return;e.preventDefault();ctx.go('admin-supplier-billing/'+s.id);}}>התחשבנות</a><ChevronLeft size={14} aria-hidden="true"/><span>{monthName(o.month)}</span></nav>
   <header className="sv2-card sv2-ordhead"><div><span className={'sv2-pill '+cls}><i/>{label}{o.status==='invoice'&&!statement?' · ממתינה לתשלום':o.status==='invoice'&&row.status==='approved'?' · מאושרת לתשלום':''}</span><h2>הזמנה {o.code} · {monthName(o.month)}</h2><div className="sub">{s.name} · {o.count} פרסומים ב־{o.sites} אתרים{o.status!=='open'?' · נסגרה ב־'+d2(o.request_on):''}</div>
@@ -264,12 +291,7 @@ export function SupplierOrderPage({ctx,orderKey,kit}:{ctx:Ctx;orderKey:string;ki
   </header>
   <div className="sv2-layout">
    <section className="sv2-card">
-    <div className="sv2-tools"><b className="sv2-h">הכתבות שפורסמו בהזמנה</b><span className="sv2-muted" style={{marginInlineStart:'auto'}}>מהחדשה לישנה</span></div>
-    {!o.articles.length?<div className="sv2-empty"><h3>אין כתבות בהזמנה</h3></div>:<>
-     <div className="sv2-th" style={cols} aria-hidden="true"><span>#</span><span>כתבה</span><span>אתר</span><span>פורסמה</span><span>קישור</span><span>עלות</span></div>
-     {list.map((a:Row,i:number)=><div key={a.id} className="sv2-tr compact" style={cols}><span className="sv2-n">{i+1}</span><div className="sv2-title"><a href={'/admin-article/'+a.id} onClick={e=>{if(!plain(e))return;e.preventDefault();saveAdminViewState('content-parent','admin-articles');ctx.go('admin-article/'+a.id);}}>{a.title||'כתבה'}</a>{a.order_number&&<small>הזמנת לקוח <bdi>{orderNo(a.order_number)}</bdi></small>}</div><span><small className="sv2-ml">אתר</small>{a.site_name||linkText(a.website_url)}</span><span className="sv2-num"><small className="sv2-ml">פורסמה</small>{dm(a.date)}</span><span>{contentUrl(a.url)?<a className="sv2-lk" href={contentUrl(a.url)} target="_blank" rel="noreferrer"><bdi>{linkText(a.url)}</bdi></a>:<span className="sv2-muted">—</span>}</span><span className="sv2-num"><small className="sv2-ml">עלות</small>{a.cost_cents==null?<em className="sv2-warn">חסרה</em>:money(a.cost_cents)}</span></div>)}
-     <div className="sv2-foot"><span>{o.articles.length>8&&!all?'ועוד '+(o.articles.length-8)+' כתבות':o.articles.length+' כתבות'}</span>{o.articles.length>8&&<button type="button" className="sv2-lk" onClick={()=>setAll(!all)}>{all?'הצגת פחות':'הצגת הכול'}</button>}</div>
-    </>}
+    <OrderArticles ctx={ctx} articles={o.articles} net={net} all={all} setAll={setAll}/>
    </section>
    <aside className="sv2-side">
     <section className="sv2-card sv2-pad"><h3>החשבונית</h3>{o.invoice?<div className="sv2-doc"><span className="pdf">PDF</span><span><b><bdi>{o.invoice.number}</bdi></b><small>{statement?'הועלתה מהחשבון':'התקבלה במייל'} · {d2(o.invoice.at)}</small></span></div>:<p className="sv2-muted">{o.status==='open'?'תתבקש אחרי סגירת החודש.':'טרם התקבלה חשבונית.'}</p>}
