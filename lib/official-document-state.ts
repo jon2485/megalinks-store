@@ -32,10 +32,10 @@ export function officialState(o:Row):OfficialState{
  if(!(o.on_account||o.payment==='monthly'))return no('בהזמנה רגילה המסמך מופק אוטומטית עם התשלום.');
  if(o.demo)return no('הזמנת הדגמה. לא מפיקים לה מסמך רשמי.');
  if(orderCancellation(o)==='full')return no('ההזמנה בוטלה.');
- if(docs.invoice_receipt)return no('כבר הופקה חשבונית מס/קבלה'+(docs.invoice_receipt.number?' מס׳ '+docs.invoice_receipt.number:'')+'.');
+ if(docs.invoice_receipt)return no('כבר הופקה חשבונית מס/קבלה'+(docs.invoice_receipt.number?' '+docs.invoice_receipt.number:'')+'.');
  if(docs.invoice&&docs.receipt)return no('כבר הופקו חשבונית מס וקבלה.');
  if(!(effectiveOrderAmounts(o).total>0))return no('אין סכום לחיוב בהזמנה.');
- const n=docs.invoice?.number?' מס׳ '+docs.invoice.number:'';
+ const n=docs.invoice?.number?' '+docs.invoice.number:'';
  if(docs.invoice){
   reasons.invoice='כבר הופקה להזמנה'+(n?':'+n:'')+'.';
   reasons.invoice_receipt='לא מתאים, כי כבר יש חשבונית מס. מפיקים קבלה בלבד.';

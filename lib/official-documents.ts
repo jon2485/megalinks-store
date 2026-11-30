@@ -92,7 +92,7 @@ export async function issueOfficial(u:Row,id:string,b:Row,origin:string){
   await stmt("UPDATE jobs SET status='succeeded',data=json_set(data,'$.document',json(?)),updated=? WHERE id=?",JSON.stringify(info),stamp,jobId).run();
   await audit(u,o.id,label+' הופקה בחשבונית ירוקה',{number:doc.number,amount,type:input.type,client_name:input.client_name});
   let mail='skipped';
-  try{mail=(await queueMail('email:gi-official:'+jobId+':'+doc.id,o.user_id,{to:input.email,subject:label+' מס׳ '+(doc.number||'')+' · הזמנה '+String(o.number||'').replace(/^#/,''),
+  try{mail=(await queueMail('email:gi-official:'+jobId+':'+doc.id,o.user_id,{to:input.email,subject:label+' '+(doc.number||'')+' · הזמנה '+String(o.number||'').replace(/^#/,''),
    text:(input.type==='invoice'?'מצורפת חשבונית מס על סך '+shekel(amount)+' להזמנה '+o.number+'.':'תודה על התשלום.\nמצורפת '+label+' על סך '+shekel(amount)+' להזמנה '+o.number+'.'),
    ...(fileId?{attach_file_id:fileId}:{}),button:{label:'להזמנות שלי',url:(origin||'')+'/purchased/orders'},origin}))?.status||'requested';}catch{mail='failed';}
   return {status:'succeeded',type:input.type,label,number:doc.number,file_id:fileId,url:doc.url,mail_status:mail};
