@@ -5,6 +5,7 @@ import {prepareOrderStatement,refreshOrderStatement} from '@/lib/order-statement
 import {completeWalletCard} from '@/lib/wallet-card';
 import {issueInvoiceSafely,invoiceJobs,retryInvoice} from '@/lib/auto-invoice';
 import {officialDraft,issueOfficial} from '@/lib/official-documents';
+import {moveDraft,moveItems} from '@/lib/order-move';
 import {greenInvoiceToken,resetGreenInvoiceToken} from '@/lib/green-invoice';
 import {exchangeCostColumns,syncExchanges,supplierExchanges,exchangeSites,takeExchange,adminSupplierExchanges,adjustExchangeBalance,exchangeSupplierOf,exchangeDefaultCents} from '@/lib/exchanges';
 import {articleCustomerColumns,articleCustomerJoins,articleCustomerList,assignArticleCustomer} from '@/lib/article-customer';
@@ -646,6 +647,12 @@ if (p[0] === 'cart') {
             admin(u);
             if (method === 'GET') return response(await officialDraft(order.id));
             if (method === 'POST') return response(await issueOfficial(u, order.id, await json(r), new URL(r.url).origin));
+        }
+        // Moving items between the customer's monthly orders (owner 30.11.2026): the window's details, and the move.
+        if (p[2] === 'move-items') {
+            admin(u);
+            if (method === 'GET') return response(await moveDraft(order.id));
+            if (method === 'POST') return response(await moveItems(u, order.id, await json(r)));
         }
         if (p[2] === 'invoice') {
             if (method === 'POST') {

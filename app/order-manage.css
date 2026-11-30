@@ -75,7 +75,12 @@ html:not([data-admin-theme=light]) .orders-sky .approved-order-management .aom-d
 .approved-order-management .aom-items>.approved-management-search{margin-inline:16px}
 .approved-order-management .aom-items .approved-management-row{min-height:0!important;padding:12px 16px!important;row-gap:8px!important}
 .approved-order-management .aom-items .approved-management-row:has(.finance-item-actions) .approved-publication{grid-row:2;grid-column:1;justify-self:start}
-.approved-order-management .aom-items .approved-management-row .finance-item-actions{grid-row:2!important;grid-column:2!important;align-self:center}
+.approved-order-management .aom-items .approved-management-row .finance-item-actions{grid-row:3!important;grid-column:1/-1!important;justify-content:flex-end;align-self:center}
+/* owner 30.11.2026: the site address keeps one line: it gets the whole first row, status and price share the second */
+.approved-order-management .aom-items .approved-management-row>.finance-managed-site{grid-column:1/-1!important;grid-row:1!important;min-width:0}
+.approved-order-management .aom-items .approved-management-row .approved-order-url{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+.approved-order-management .aom-items .approved-management-row>.approved-publication{grid-column:1!important;grid-row:2!important;justify-self:start;align-self:center}
+.approved-order-management .aom-items .approved-management-row>strong{grid-column:2!important;grid-row:2!important;align-self:center}
 }
 /* the invoice form sits in the narrow side column: one field per line */
 .approved-order-management .aom-payment .grid{grid-template-columns:minmax(0,1fr)!important}

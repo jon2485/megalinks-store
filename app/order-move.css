@@ -1,0 +1,25 @@
+/* Moving items between monthly orders (owner 30.11.2026, design v2): the window reuses the official document window's
+   parts (od-form, od-sum, od-types); these are the parts it adds. */
+.approved-manage-header .om-move-row{flex:1 1 100%;display:flex;min-width:0}
+.approved-manage-header .om-move-open{margin-top:2px;display:inline-flex;align-items:center;gap:8px;width:auto;min-height:44px;padding:0 18px;color:#0a66c2;font-weight:750}
+.approved-manage-header .om-move-open svg{flex:none}
+.mv-items{display:grid;gap:8px}
+.od-form label.mv-item{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 1px #e3e9f1;cursor:pointer}
+.od-form label.mv-item.is-on{background:#f2f8ff;box-shadow:inset 0 0 0 2px #1467cf}
+.mv-item input{width:18px;height:18px;flex:none}
+.mv-item span{flex:1;min-width:0;display:grid;gap:2px}
+.mv-item b{font-size:15px;font-weight:700;color:#0b1b2f;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mv-item small{font-size:13px;font-weight:500;color:#5b6b82}
+.mv-item em{font-style:normal;font-size:14.5px;font-weight:700;color:#0c1d33;white-space:nowrap}
+.mv-all{justify-self:start;padding:2px 0;border:0;background:none;font-size:14px;font-weight:650;color:#1467cf;cursor:pointer}
+.mv-ba{display:grid;gap:6px;padding:10px 14px;border-radius:12px;background:#f2f8ff;box-shadow:inset 0 0 0 1px #dbe9f8;font-size:14px}
+.mv-ba div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+.mv-ba div>span{font-weight:650;color:#24364d}
+.mv-ba div>b{font-weight:800;color:#0c1d33;white-space:nowrap}
+.mv-ba div>b s{color:#8a97a8;font-weight:600;margin-left:6px}
+.od-form input.mv-input{height:48px;width:100%;min-width:0;padding:0 12px;border-radius:14px;border:1px solid #e3e9f1;background:#f5f7fa;font:inherit;font-weight:600;color:#0c1d33}
+.od-form .mv-keep{margin:0;padding:10px 12px;border-radius:12px;background:#eefaf3;color:#155c37;font-size:13.5px;font-weight:500;line-height:1.6}
+.mv-keep b{font-weight:750}
+@media(max-width:767px){
+.approved-manage-header .om-move-open{flex:1;justify-content:center;margin-top:4px}
+}
