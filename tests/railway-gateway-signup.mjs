@@ -4,7 +4,7 @@ import http from 'node:http';
 import {randomBytes} from 'node:crypto';
 import {mkdtempSync,rmSync,readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
-import {createStagingGateway,signupPublicPath} from '../scripts/railway-staging-gateway.mjs';
+import {createStagingGateway,signupPublicPath,supplierTokenPath} from '../scripts/railway-staging-gateway.mjs';
 import {MARKETING_WORDING,TERMS_LINE} from '../scripts/google-signup-pages.mjs';
 const hash=randomBytes(64).toString('hex'),salt=randomBytes(16).toString('hex');
 const accounts=[{id:'fixture-owner',email:'owner@gmail.com',name:'מנהל',salt,hash}];
@@ -46,6 +46,11 @@ try{
   for(const p of ['/catalog','/terms','/privacy','/brand/heebo-variable.ttf','/brand/megalinks-logo-dark.png','/api/catalog?q=x']){r=await req(p,{headers:{'oai-authenticated-user-id':'fixture-owner','oai-authenticated-user-email':'owner@gmail.com'}});const seen=await r.json();check(r.status===200&&!seen.headers['oai-authenticated-user-id']&&!seen.headers.cookie,'anonymous read of '+p+' carries no identity');}
   for(const p of ['/admin','/cart','/purchased','/mcp'])check((await req(p)).status===303||(await req(p)).status===401,'private page stays locked: '+p);
   r=await req('/api/cart',{method:'POST',headers:{Origin:origin},body:'{}'});check(r.status===401,'anonymous writes stay locked');
+  // a supplier's personal link (owner 30.11.2026): the page and its token API open without signing in, nothing else does
+  const tok='1c51d03e-ac7e-4171-9644-f6e98e8e7240712cb826-2e8c-450f-ada2-5f2e7e6ea07b';
+  r=await req('/supplier/'+tok);check(r.status!==303&&r.status!==401,'supplier link page opens signed out');
+  r=await req('/api/supplier/'+tok,{method:'POST',headers:{Origin:origin},body:'{}'});check(r.status!==303&&r.status!==401,'supplier can send the published link signed out');
+  check(supplierTokenPath('/supplier-invoice/'+tok,'GET')&&!supplierTokenPath('/supplier/x','GET')&&!supplierTokenPath('/supplier-workspace','GET')&&!supplierTokenPath('/api/supplier/'+tok+'/x','POST')&&!supplierTokenPath('/supplier/'+tok,'POST'),'supplier token paths are exact');
   check(!signupPublicPath('/admin')&&!signupPublicPath('/catalogx')&&signupPublicPath('/knowledge/a-b'),'public path list is exact');
   check(signupPublicPath('/homepage/scrollcraft.js')&&signupPublicPath('/homepage/logos/g1.png')&&!signupPublicPath('/homepage')&&!signupPublicPath('/homepagex/a.js'),'home page files are readable without signing in');
   // new person: terms first, nothing opened before accepting

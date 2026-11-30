@@ -30,6 +30,13 @@ function loginPage(returnTo,error='',email='',production=false,google=false) {
 // to fetch the files of an email in order to attach them. Only these exact addresses pass without signing in:
 // the two logo images and a file address that carries the personal token of one email. GET and HEAD only,
 // no query string, and the request reaches the app with no identity and no cookies. Everything else stays locked.
+// A supplier's personal link from the article e-mail (owner 30.11.2026: the "send the published link" button sent a
+// signed-out supplier to the sign-in page). The page and its token API calls (read, send the link / ask for fixes) pass
+// without a session (the built files are already open with sign-up); the app checks the token itself and gives no identity.
+export const supplierTokenPath=(pathname,method)=>{
+  if(['GET','HEAD'].includes(method)&&/^\/supplier(?:-invoice)?\/[\w-]{20,120}$/.test(pathname))return true;
+  return ['GET','HEAD','POST'].includes(method)&&/^\/api\/supplier(?:-invoice)?\/[\w-]{20,120}$/.test(pathname);
+};
 export const publicMailPath=pathname=>/^\/(?:brand\/megalinks-logo(?:-dark)?\.png|api\/mail-file\/[0-9a-f]{48}\/\d\/[^\/]{1,200})$/.test(pathname);
 // production: the same gateway for the real environment (own cookie name, no "test environment" wording).
 // google: {clientId, clientSecret, fetch?}. Only accounts already configured here may sign in with Google, and only with an
@@ -201,7 +208,7 @@ export function createStagingGateway({accounts,sessionSecret,origin,upstreamPort
         // X-Real-IP is set by Railway's edge. The socket address is shared between visitors, so it is not used here.
         if(!guestAllowed(String(req.headers['x-real-ip']||'').slice(0,64)))return finish(429,JSON.stringify({error:'יותר מדי בקשות.'}),{'Content-Type':'application/json','Retry-After':'60'});
       }
-      const open=payplusCallback||guestCount||!session&&(['GET','HEAD'].includes(req.method)&&!url.search&&publicMailPath(url.pathname)||signup&&['GET','HEAD'].includes(req.method)&&signupPublicPath(url.pathname)||exportAllowed(req,url.pathname));
+      const open=payplusCallback||guestCount||!session&&(['GET','HEAD'].includes(req.method)&&!url.search&&publicMailPath(url.pathname)||!url.search&&supplierTokenPath(url.pathname,req.method)||signup&&['GET','HEAD'].includes(req.method)&&signupPublicPath(url.pathname)||exportAllowed(req,url.pathname));
       if(!session&&!open){
         if(url.pathname.startsWith('/api/')||url.pathname==='/mcp')return finish(401,JSON.stringify({error:'יש להתחבר כדי להמשיך'}),{'Content-Type':'application/json'});
         return finish(303,'',{Location:'/signin-with-chatgpt?return_to='+encodeURIComponent(safeReturn(url.pathname+url.search))});
