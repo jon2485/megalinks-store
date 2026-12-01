@@ -38,7 +38,7 @@ export async function dailySummaryText(start:string,label:string){
  for(const a of published.slice(0,20))lines.push('  '+title(a)+(a.published_url?' · '+a.published_url:''));
  const waits=late.length+Number(review?.n||0)+Number(briefs?.n||0);
  lines.push('',waits?'מה מתעכב:':'מה מתעכב: אין עיכובים.');
- if(late.length){lines.push('  אצל הספק יותר מ־3 ימים: '+count(late.length,'כתבה אחת','כתבות'));for(const a of late.slice(0,15))lines.push('    '+a.number+' · '+title(a));}
+ if(late.length){lines.push('  אצל הספק יותר מיומיים: '+count(late.length,'כתבה אחת','כתבות'));for(const a of late.slice(0,15))lines.push('    '+a.number+' · '+title(a));}
  if(Number(review?.n))lines.push('  מחכות לאישור שלך יותר מיממה: '+count(Number(review!.n),'כתבה אחת','כתבות'));
  if(Number(briefs?.n))lines.push('  מחכות לכותב יותר מיומיים: '+count(Number(briefs!.n),'כתבה אחת','כתבות'));
  return lines.join('\n');

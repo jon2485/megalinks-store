@@ -1,6 +1,7 @@
 import {packageRanges,slotPlace} from './supplier-stock';
 import {all,one} from './server';
 import {SUPPLIER_LATE_DAYS,writingCodeSql} from './writing-workflow';
+import {lastReminders} from './supplier-auto-reminder';
 // A content-only projection. Financial fields and article bodies stay out of lists.
 export const contentSource=`WITH history AS (
  SELECT resource,
@@ -100,6 +101,9 @@ export async function adminContent(query:URLSearchParams,exported=false){
   SUM(editorial=1 AND workable=1 AND ${writingStages}) AS writing,SUM(editorial=1 AND workable=1 AND stage IN ('writing_new','writing_fix')) AS needs_writing,
   SUM(editorial=1 AND workable=1 AND stage='writing_new') AS writing_new,SUM(editorial=1 AND workable=1 AND stage='writing_fix') AS writing_fix,SUM(editorial=1 AND workable=1 AND stage='customer_review') AS customer_review
   FROM visible`);
+ // Owner 01.12.2026: when the supplier was last reminded (by hand or automatically), read once for the page.
+ const reminded=await lastReminders(articles.filter(a=>a.stage==='with_supplier').map(a=>String(a.id)));
+ for(const a of articles){const r=reminded.get(String(a.id));if(r){a.last_reminder_at=r.at;a.last_reminder_auto=r.auto;}}
  return {articles,total,page,size,counts,request_key:query.toString()};
 }
 

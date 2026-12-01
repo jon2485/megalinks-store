@@ -29,7 +29,7 @@ export async function adminControlCenter(){
  ];
  // A published link waiting for the admin's manual check (owner, 23.11.2026).
  definitions.push(['link_review','קישורים לבדיקה ידנית','admin-publication','האתר לא אפשר לבדוק את הקישור אוטומטית',"records r JOIN articles a ON a.id=json_extract(r.data,'$.article_id')",pendingLinkReviewSql('r','a'),'r.updated']);
- definitions.push(['late','כתבות באיחור אצל הספק','admin-publication','נמסרו לספק לפני יותר מ־3 ימים ועדיין לא פורסמו',`articles a JOIN orders o ON o.id=a.order_id`,`${actionable} AND ${supplierLateSql()}`,"COALESCE(json_extract(a.data,'$.supplier_sent_at'),a.updated)"]);
+ definitions.push(['late','כתבות באיחור אצל הספק','admin-publication','נמסרו לספק לפני יותר מיומיים ועדיין לא פורסמו',`articles a JOIN orders o ON o.id=a.order_id`,`${actionable} AND ${supplierLateSql()}`,"COALESCE(json_extract(a.data,'$.supplier_sent_at'),a.updated)"]);
  const taskKey:Record<string,string>={seller_requests:"'seller-request:'||sr.id",seller_invoices:"'seller-invoice:'||ss.id",payment_reports:"'order:'||o.id",content:"'article:'||a.id",writing:"'article:'||a.id",publication:"'article:'||a.id",late:"'article:'||a.id",link_review:"'article:'||a.id",bank:"'order:'||o.id",topups:"'record:'||r.id",invoices:"'order:'||o.id",cancellations:"'article:'||a.id",support:"'record:'||r.id",delivery:"'article:'||json_extract(j.data,'$.article_id')",mail:"'job:'||j.id"};
  const taskSources=definitions.map(([id,,,,from,where])=>`SELECT '${id}' AS queue_id,${taskKey[id]} AS task_key FROM ${from} WHERE ${where}`);
  // Every queue's count in ONE query (UNION ALL of the fixed queue definitions, split into CTEs of 3 for D1's compound limit), not one query per queue.

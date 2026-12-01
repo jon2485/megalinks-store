@@ -10,7 +10,7 @@ import {DialogBadge} from './dialog-badge';
 import {api,useData} from '@/lib/client';
 import type {Row} from '@/lib/shared';
 import {adminViewState,saveAdminViewState} from '@/lib/admin-view-state';
-import {contentStages,contentStatus,contentTime,contentUrl,contentWait} from '@/lib/content-presentation';
+import {contentStages,contentStatus,contentTime,contentUrl,contentWait,reminderTime} from '@/lib/content-presentation';
 import {orderDateLabel,orderNumber} from './order-presentation';
 import {OrderExport,OrderFilter,OrderPager,OrderRecord,OrderSearch,OrderSummary,OrderViews,plainClick} from './order-list-parts';
 import type {Ctx} from './workspace';
@@ -91,6 +91,7 @@ function ArticlePanel({ctx,a,open,busy,dispatch,remind,message}:{ctx:Ctx;a:Row;o
   {message&&<p className={'om-panel-message'+(message.error?' is-error':'')} role={message.error?'alert':'status'}>{message.text}</p>}
   <footer className="om-panel-foot">
    {a.stage==='cancel_pending'?<button type="button" className="om-btn is-primary" onClick={()=>openCancelFocus(ctx,a.id)}><Settings size={17} aria-hidden="true"/>טיפול בביטול</button>:inWriting(a)?<button type="button" className="om-btn is-primary" onClick={open}><PenLine size={17} aria-hidden="true"/>צירוף המאמר</button>:a.stage==='delivery_failed'?<button type="button" className="om-btn is-primary" disabled={!!busy} onClick={dispatch}><RotateCw size={17} aria-hidden="true"/>{busy===a.id?'שולח…':'שליחה חוזרת לספק'}</button>:a.stage==='admin_review'?<button type="button" className="om-btn is-primary" onClick={open}><Eye size={17} aria-hidden="true"/>בדיקת הכתבה</button>:a.stage==='with_supplier'?<PublicationReport ctx={ctx} article={a}/>:null}
+   {a.stage==='with_supplier'&&<p className="om-remind-note"><Bell size={15} aria-hidden="true"/>{a.last_reminder_at?<>תזכורת אחרונה לספק: <b><bdi>{contentTime(a.last_reminder_at)}</bdi></b> · {a.last_reminder_auto?'נשלחה אוטומטית':'נשלחה ידנית'}</>:'עוד לא נשלחה תזכורת לספק. תזכורת אוטומטית יוצאת אחרי יומיים בלי פרסום.'}</p>}
    {a.stage==='with_supplier'&&<button type="button" className="om-btn" disabled={!!busy} onClick={remind}><Bell size={17} aria-hidden="true"/>{busy===a.id?'רושם תזכורת…':'שליחת תזכורת לספק'}</button>}
    {!!a.editorial&&!!a.writing_requested_at&&<a className="om-btn" href={'/api/articles/'+a.id+'/writing-brief.docx'} download><Download size={17} aria-hidden="true"/>קובץ Word לכותב</a>}
    {!['admin_review'].includes(a.stage)&&!inWriting(a)&&<button type="button" className="om-btn" onClick={open}><FileText size={17} aria-hidden="true"/>צפייה בכתבה</button>}
@@ -123,13 +124,13 @@ function Articles({ctx,view}:{ctx:Ctx;view:string}){
      <div className="om-who"><b>{a.user_name||'לקוח ללא שם'}</b>{a.on_account?<span className="is-monthly">הזמנה חודשית</span>:null}</div>
      <div className="om-sites om-sites-text"><span className="om-site" title={articleTitle(a)}>{articleTitle(a)}</span>{url?<a className="om-article-site" href={url} target="_blank" rel="noreferrer" onClick={e=>e.stopPropagation()}><bdi>{siteText(url)}</bdi></a>:<small>כתובת לא תועדה</small>}</div>
      <div className="om-pay">{a.link_review?<><span className="om-pill is-report">ממתין לבדיקה ידנית</span><small>הספק שלח קישור</small></>:<><span className={'om-pill is-'+stage.tone}>{stage.label}</span>{a.stage==='with_supplier'?<small className={a.supplier_late?'om-report-warn':undefined}>{a.supplier_late?'באיחור':'בזמן'}</small>:stage.note&&<small className={stage.tone==='red'?'om-report-warn':undefined}>{stage.note}</small>}</>}</div>
-     <div className={'om-pub om-wait'+(a.supplier_late?' is-late':'')}>{waits&&a.waiting_since?contentWait(a.waiting_since):<span className="om-muted">לא רלוונטי</span>}</div>
+     <div className={'om-pub om-wait'+(a.supplier_late?' is-late':'')}>{waits&&a.waiting_since?contentWait(a.waiting_since):<span className="om-muted">לא רלוונטי</span>}{a.stage==='with_supplier'&&(a.last_reminder_at||a.supplier_late)?<small className="om-remind"><Bell size={12} aria-hidden="true"/>{a.last_reminder_at?<>תזכורת: <bdi>{reminderTime(a.last_reminder_at)}</bdi></>:'טרם נשלחה תזכורת'}</small>:null}</div>
      <div className="om-amount om-content-side">{writing?routeLabel(a):a.supplier_name||<span className="om-muted">טרם נמסרה</span>}</div>
      <button type="button" className={'om-btn om-action'+(primary?' is-primary':'')+(busy===a.id?' is-opening':'')} disabled={!!busy} onClick={e=>{e.stopPropagation();act();}}><span>{busy===a.id?'רגע…':label}</span><ChevronLeft size={16} aria-hidden="true"/></button>
     </OrderRecord>;})}</div>
   </>}
   <OrderPager page={current?state.data?.page||page:page} total={total} size={20} onChange={v=>{setPage(v);setOpen('');}}/>
-  {view==='admin-publication'&&<p className="om-note">כתבה אצל הספק נספרת כדורשת טיפול אחרי 3 ימים בלי פרסום.</p>}
+  {view==='admin-publication'&&<p className="om-note">כתבה אצל הספק נספרת באיחור אחרי יומיים בלי פרסום. אז נשלחת לספק תזכורת אוטומטית, ושוב כל יומיים עד שהכתבה מתפרסמת.</p>}
  </div></section>;
 }
 function Instructions({ctx}:{ctx:Ctx}){

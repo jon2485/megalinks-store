@@ -67,3 +67,23 @@
 /* PR interview card (PR page, 17.11.2026) */
 .om-interview .om-interview-act{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px}
 .om-interview a{color:inherit;font-weight:700}
+/* Owner 01.12.2026: when the supplier was last reminded (by hand or automatically), under the wait time and
+   above the panel's buttons. The owner also asked the article rows to line up cleanly: the wait time and the
+   reminder share one edge, the status pill and the supplier sit on the card's two edges on a phone. */
+.orders-match-screen.om-content .om-row .om-wait{display:flex;flex-direction:column;gap:3px}
+.orders-match-screen.om-content .om-row .om-wait .om-remind{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:500;line-height:1.3;color:#6e6e73;white-space:nowrap}
+.orders-match-screen.om-content .om-row .om-wait .om-remind bdi{font-weight:600;color:#1d1d1f}
+.orders-match-screen.om-content .om-row .om-wait .om-remind svg{flex:none;width:13px;height:13px;color:#0071e3}
+.orders-match-screen.om-content .om-panel-foot .om-remind-note{order:-1;flex:1 1 100%;display:flex;align-items:center;gap:6px;margin:0 0 4px;font-size:14px;font-weight:500;color:#424245}
+.orders-match-screen.om-content .om-panel-foot .om-remind-note b{font-weight:700;color:#1d1d1f}
+.orders-match-screen.om-content .om-panel-foot .om-remind-note svg{flex:none;color:#0071e3}
+@media (min-width:761px){
+ .sv2-orders.sv2-fin.sv2-fin.om-content:not(.om-users):not(.om-catalog):not(.om-support) :is(.om-head,.om-row){grid-template-columns:104px minmax(0,1fr) minmax(0,1.25fr) 132px 150px minmax(0,.8fr) 150px 32px!important}
+ .orders-match-screen.om-content .om-row .om-wait{align-items:flex-start}
+}
+@media (max-width:760px){
+ .sv2-orders.sv2-fin.sv2-fin.om-content .om-row>.om-wait{align-items:flex-end;text-align:end}
+ .sv2-orders.sv2-fin.sv2-fin.om-content .om-row>.om-pay{justify-self:start!important}
+ .sv2-orders.sv2-fin.sv2-fin.om-content .om-row>.om-content-side{justify-self:end!important;text-align:end}
+ .orders-match-screen.om-content .om-row .om-wait .om-remind{font-size:12.5px}
+}

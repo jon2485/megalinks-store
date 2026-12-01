@@ -22,3 +22,6 @@ export const contentStages:Record<string,{label:string;tone:string;note?:string}
  cancel_pending:{label:'בקשת ביטול',tone:'red',note:'הפרסום מושהה'},
  cancelled:{label:'בוטלה',tone:'cancelled'},
 };
+
+// Owner 01.12.2026: when the supplier was last reminded about an article (by hand or automatically).
+export function reminderTime(value?:string,now=Date.now()){if(!value||!Number.isFinite(Date.parse(value)))return '';const day=(t:number)=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jerusalem'}).format(new Date(t)),hour=new Intl.DateTimeFormat('he-IL',{timeZone:'Asia/Jerusalem',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(value)),d=day(Date.parse(value));if(d===day(now))return 'היום '+hour;if(d===day(now-86400000))return 'אתמול '+hour;const [,m,dd]=d.split('-');return dd+'.'+m+' '+hour;}

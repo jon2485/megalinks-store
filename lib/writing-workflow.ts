@@ -7,7 +7,7 @@ export function writingQueueArticle(a:Row){const d=writingData(a);return writing
 export function writingStatus(a:Row){const d=writingData(a);return writingSubmitted(d)&&(d.status==='writing'||d.status==='revisions'&&!d.writing_returned_at)?writingWaitingLabel:d.editorial&&d.status==='review'?'המאמר מוכן לבדיקה':null;}
 // A supplier who has not published within this many days counts as late. A supplier whose link waits for the admin's
 // manual check (supplier-link-review.ts) already did its part and is not late.
-export const SUPPLIER_LATE_DAYS=3;
+export const SUPPLIER_LATE_DAYS=2;
 export const writingQueueSql=(a='a')=>`(COALESCE(json_extract(${a}.data,'$.editorial'),0)=1 AND json_extract(${a}.data,'$.writing_requested_at') IS NOT NULL AND (${a}.status='writing' OR (${a}.status='revisions' AND json_extract(${a}.data,'$.writing_returned_at') IS NULL)) AND COALESCE(json_extract(${a}.data,'$.cancel_pending'),0)=0 AND COALESCE(json_extract(${a}.data,'$.publication_refunded'),0)=0)`;
 export const supplierLateSql=(a='a')=>`(${a}.status='sent' AND COALESCE(${a}.published_url,'')='' AND COALESCE(json_extract(${a}.data,'$.cancel_pending'),0)=0 AND COALESCE(json_extract(${a}.data,'$.publication_refunded'),0)=0 AND NOT EXISTS(SELECT 1 FROM records lr WHERE lr.id='supplier-link-review:'||${a}.id AND json_extract(lr.data,'$.status')='pending') AND COALESCE(json_extract(${a}.data,'$.supplier_sent_at'),(SELECT d.created FROM supplier_dispatch_allocations d WHERE d.article_id=${a}.id),${a}.updated)<strftime('%Y-%m-%dT%H:%M:%fZ','now','-${SUPPLIER_LATE_DAYS} days'))`;
 // The code the writer keeps in the file name: order number and the start of the article id.
