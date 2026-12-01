@@ -140,3 +140,12 @@
 .oc-write .oc-soft b{font-size:18px}
 .oc-write .oc-soft small{font-size:15px}
 .oc-write .oc-soft button{grid-column:auto;height:46px;padding:0 22px;margin-top:6px;font-size:15px;color:var(--oc-blue);box-shadow:inset 0 0 0 1.5px #1673e655}
+/* Bank transfer: pay by card instead (owner approved 01.12.2026) */
+.oc-alt{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding-top:14px;border-top:1px dashed #0b285024}
+.oc-alt span{font-size:15px;font-weight:700;color:var(--oc-ink)}
+.oc-alt small{display:block;margin-top:1px;font-size:13px;font-weight:400;color:var(--oc-muted)}
+.oc-alt button{flex:none;display:inline-flex;align-items:center;gap:7px;height:42px;padding:0 16px;border:0;border-radius:12px;font-size:14px;font-weight:700;color:var(--oc-blue);background:#fff;box-shadow:inset 0 0 0 1.5px #1673e655;transition:transform .12s ease-out,background-color .2s}
+.oc-alt button:disabled{opacity:.6}
+.oc-alt button:active{transform:scale(.97)}
+@media(hover:hover) and (pointer:fine){.oc-alt button:not(:disabled):hover{background:#eef5ff}}
+@media(max-width:959px){.oc-alt{flex-wrap:wrap}.oc-alt button{width:100%;justify-content:center}}

@@ -44,7 +44,7 @@ export default function OrderConfirmation({ ctx, id }: { ctx: Ctx; id: string })
     const state = useData('orders/' + id, ctx.revision, true, 15000);
     const order: Row | undefined = state.data?.order, articles: Row[] = state.data?.articles || [];
     const bank = useData('bank-details', ctx.revision, !!order && isBankPayment(order)).data?.bank;
-    const card = useData('wallet-topups/config', ctx.revision, !!order && (isCardPayment(order) || order.payment === 'monthly')).data;
+    const card = useData('wallet-topups/config', ctx.revision, !!order && (isCardPayment(order) || order.payment === 'monthly' || isBankPayment(order))).data;
     const report = useData('orders/' + id + '/payment-report', ctx.revision, !!order && isBankPayment(order) && !order.paid, 15000).data?.report;
     const [busy, setBusy] = useState(false), [error, setError] = useState('');
     if (!order) return <section className="order-confirm" dir="rtl"><div className="oc-wrap"><ErrorBox error={state.error}/>{!state.error && <p role="status" className="oc-loading">טוען את פרטי ההזמנה…</p>}</div></section>;
@@ -116,6 +116,8 @@ export default function OrderConfirmation({ ctx, id }: { ctx: Ctx; id: string })
                 </div>
                 {bank?.bank_name && <p className="oc-hint">{bank.bank_name}</p>}
                 <div className="oc-upload"><button type="button" className="oc-btn1" onClick={reportPayment}><Upload size={18}/>ביצעתי העברה · העלאת אסמכתא</button></div>
+                {/* Owner 01.12.2026: the customer may switch to card here. Same gateway link as a card order, back to this screen. */}
+                {card?.card_enabled && <div className="oc-alt"><span>מעדיפים לשלם באשראי?<small>התשלום מאושר מיד וההזמנה ממשיכה לבד.</small></span><button type="button" disabled={busy} onClick={payByCard}><CreditCard size={18} aria-hidden="true"/>{busy ? 'פותח תשלום…' : 'תשלום באשראי'}</button></div>}
             </div> : writing ? <div className="oc-sec oc-act oc-write">
                 <h2>כתיבה מקצועית</h2>
                 <div className="oc-soft"><span className="oc-soft-ic"><PenLine size={20}/></span><div><b>אין זמן לכתוב?</b><small>אפשר להוסיף כתיבה מקצועית לכל אחד מהאתרים גם עכשיו.</small></div><button type="button" onClick={() => ctx.go('purchased/articles')}>הוספת כתיבה</button></div>
