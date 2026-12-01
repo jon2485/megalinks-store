@@ -2844,3 +2844,10 @@ Owner: "הגיע אבל לא מיושר לעברית. והתמונה עצמה ל
 - Limit: an account removed before this fix was deployed, with no saved session left, is not known as removed.
 - Test: `tests/railway-gateway-removed-account.mjs` (fake Google + fake app). Fails without the fix (removed tester gets 303 + session). railway-gateway-signup (62), railway-gateway-google (22), railway-staging-gateway (71) still pass.
 - Needs a Staging deploy (gateway restart) to take effect.
+
+## 01.12.2026: security fix 7 of the audit: a supplier's old fix/reject request came back after recall and re-dispatch (owner: "לתיקון הבא")
+- Why: audit finding 7 (lib/supplier-article-request.ts:stale:pending-issue-revived-after-recall-redispatch). The record supplier-issue:<article> is keyed by article only; the generic recall (sent -> revisions) did not close it and re-dispatch does not stamp supplier_updated_at, so after the article was sent again the old request became the open request of the new delivery: it blocked the new link's publication report and own request, and showed in the admin screen/work center as current (risk of acting on a stale reject).
+- `app/api/[...path]/route.ts` (recall batch): a pending request is closed ('returned', like closeIssueOnReopen), and a pending or dismissed one gets recalled_at.
+- `lib/supplier-article-request.ts` issueForSupplier: a dismissed answer with recalled_at is no longer shown on the next delivery.
+- Test: `tests/supplier-issue-recall.mjs` (Miniflare, needs `npm run build`, 9 checks). Fails without the fix. supplier-article-request, article-reopen and supplier-privacy still pass.
+- Not done: finding 8 (pending manual link review revived the same way) is a separate fix, waiting for the owner.

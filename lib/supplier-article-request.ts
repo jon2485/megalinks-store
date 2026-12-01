@@ -28,7 +28,8 @@ async function stored(articleId:string){return parse(await one('SELECT * FROM re
 export async function issueForSupplier(a:Row){
  const r=await stored(a.id);if(!r)return null;
  if(r.status==='pending'&&!stale(r,a))return {open:true,type:r.type,text:r.text,at:r.requested_at};
- if(r.status==='dismissed')return {open:false,type:r.type,answer:r.decision_note||'',at:r.handled_at};
+ // An answer given on a delivery that was later pulled back is not shown on the next one (security audit 01.12.2026).
+ if(r.status==='dismissed'&&!r.recalled_at)return {open:false,type:r.type,answer:r.decision_note||'',at:r.handled_at};
  return null;
 }
 /** The open request for the admin article screen, or null. */

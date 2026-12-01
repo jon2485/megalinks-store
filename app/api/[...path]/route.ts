@@ -71,7 +71,7 @@ import {ledgerView} from '@/lib/ledger-view';
 import {orderSummarySql,fullyCancelledOrderSql} from '@/lib/order-summary';
 import {requestOrderCancel,rejectOrderCancel,approveOrderCancel,assertNoCancelRequest} from '@/lib/cancel-request';
 import {reopenApprovedArticle} from '@/lib/article-reopen';
-import {issueForSupplier,issueForAdmin,requestSupplierIssue,dismissSupplierIssue,closeIssueOnReopen} from '@/lib/supplier-article-request';
+import {issueForSupplier,issueForAdmin,requestSupplierIssue,dismissSupplierIssue,closeIssueOnReopen,ISSUE_KIND,issueRecordId} from '@/lib/supplier-article-request';
 import {saveLinkReview,linkReviewForSupplier,linkReviewForAdmin,approveLinkReview,rejectLinkReview} from '@/lib/supplier-link-review';
 import {articleGuard,financialGuard,orderGuard} from '@/lib/monthly-order';
 import {createOrder} from '@/lib/order-create';
@@ -922,7 +922,10 @@ if (p[0] === 'cart') {
             if(a.status==='sent'&&next==='revisions'){const recalled=now();await db().batch([...releaseSlotStatements(a.id,u.id,'הכתבה הוחזרה לתיקון'),stmt("UPDATE jobs SET status='requested',updated=? WHERE id=?",recalled,'publication:'+a.id),stmt("UPDATE jobs SET id=id||':recalled:'||?,data=json_set(json_remove(data,'$.file_token'),'$.files_revoked',?),updated=? WHERE id=?",recalled,recalled,recalled,'email:supplier:'+a.id),
               // Security audit 01.12.2026: the download links of every earlier e-mail of this article close for good (a later
               // dispatch, maybe to another supplier, gets its own links), including the "updated version" follow-ups.
-              stmt("UPDATE jobs SET data=json_set(json_remove(data,'$.file_token'),'$.files_revoked',?),updated=? WHERE kind='email' AND json_extract(data,'$.attach_article')=? AND json_extract(data,'$.file_token') IS NOT NULL",recalled,recalled,a.id)]);}
+              stmt("UPDATE jobs SET data=json_set(json_remove(data,'$.file_token'),'$.files_revoked',?),updated=? WHERE kind='email' AND json_extract(data,'$.attach_article')=? AND json_extract(data,'$.file_token') IS NOT NULL",recalled,recalled,a.id),
+              // Security audit 01.12.2026: the supplier's fix/reject request belongs to the delivery that was pulled back. An
+              // open one is closed (as "החזרה לעריכה" does) and an answered one is no longer shown on the next delivery.
+              stmt(`UPDATE records SET data=json_set(data,'$.status',CASE WHEN json_extract(data,'$.status')='pending' THEN 'returned' ELSE json_extract(data,'$.status') END,'$.handled_at',COALESCE(json_extract(data,'$.handled_at'),?),'$.handled_by',COALESCE(json_extract(data,'$.handled_by'),?),'$.recalled_at',?),updated=? WHERE id=? AND kind='${ISSUE_KIND}' AND json_extract(data,'$.status') IN ('pending','dismissed')`,recalled,u.id,recalled,recalled,issueRecordId(a.id))]);}
             // Published by the manager: close the supplier side the same way a supplier report does.
             if(next==='published')await db().batch([stmt("UPDATE jobs SET status='completed',updated=? WHERE id=? AND status IN ('requested','blocked','failed','succeeded')",now(),'publication:'+a.id),stmt("UPDATE tokens SET used=1 WHERE kind='supplier' AND resource=?",a.id)]);
             if(next==='admin_review'||next==='revisions'||next==='published')await articleMail({...a,version:a.version+1,published_url:url},next==='admin_review'?'submitted':next==='revisions'?'revisions':'published',new URL(r.url).origin,maxText(b.note,3000));
