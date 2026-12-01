@@ -1,12 +1,11 @@
 /* Order confirmation, Apple-style (approved 03.11.2026, mockup docs/proposals/apple-order-confirmation).
-   One column: status hero, bank details when needed, "what happens now", soft writing offer, collapsible summary. */
+   01.12.2026: one sheet. Status hero, then bank details or the writing offer beside the summary, then "what happens now". */
 .order-confirm{--oc-ink:#0b1b2f;--oc-muted:#4f5d6e;--oc-faint:#626e7c;--oc-line:rgba(11,40,80,.09);--oc-blue:#1467cf;--oc-green:#1d7d45;--oc-amber:#aa5a00;--oc-amberbg:#fff4e2;--oc-ease:cubic-bezier(.32,.72,0,1);font-family:Heebo,Arial,sans-serif;color:var(--oc-ink);text-align:right}
 .order-confirm *{box-sizing:border-box}
 .order-confirm button{font-family:inherit;cursor:pointer}
 .order-confirm :is(button,a):focus-visible{outline:3px solid #0079cb;outline-offset:2px}
 .oc-wrap{max-width:720px;margin:0 auto;padding:24px 16px 64px;display:grid;gap:14px}
 .oc-loading{padding:40px;text-align:center;color:var(--oc-muted);font-weight:700}
-.oc-card{background:#fff;border-radius:24px;box-shadow:0 0 0 1px var(--oc-line),0 1px 2px #0b28500a,0 16px 34px -26px #0b285055}
 .oc-hero{display:grid;justify-items:center;text-align:center;gap:8px;padding:30px 20px 24px}
 .oc-mark{width:84px;height:84px;margin-bottom:6px}
 .oc-mark svg{width:84px;height:84px;display:block}
@@ -100,15 +99,44 @@
 .oc-line.is-save strong{color:var(--oc-green)}
 .oc-help{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 10px;margin:0;font-size:14px;color:var(--oc-muted)}
 .oc-help a{display:inline-flex;align-items:center;gap:5px;color:var(--oc-green);font-weight:700;text-decoration:none}
-.oc-main,.oc-side{display:grid;gap:14px;min-width:0;align-content:start}
-/* Desktop: the journey beside a sticky summary */
+/* One sheet (owner approved 01.12.2026): one white card, sections split by hairlines instead of boxes on boxes */
+.oc-sheet{background:#fff;border-radius:28px;box-shadow:0 0 0 1px var(--oc-line),0 1px 2px #0b28500a,0 24px 48px -32px #0b285066;overflow:hidden}
+.oc-sheet>.oc-hero{padding:32px 20px 26px}
+.oc-row{display:grid;border-top:1px solid var(--oc-line)}
+.oc-row>.oc-sec,.oc-journey{padding:22px 18px;min-width:0}
+.oc-row>.oc-sec+.oc-sec{border-top:1px solid var(--oc-line)}
+.oc-row .oc-sum{background:#f8fafd}
+.oc-journey{border-top:1px solid var(--oc-line)}
+.oc-sheet .oc-bank{background:none;padding:0;border-radius:0;gap:0}
+.oc-sheet .oc-bank-row{padding:12px 0}
+.oc-sheet .oc-bank-row+.oc-bank-row{box-shadow:none;border-top:1px solid var(--oc-line)}
+.oc-sheet .oc-upload{margin-top:16px}
+.oc-sheet .oc-items{background:#fff;box-shadow:0 0 0 1px var(--oc-line);border-radius:16px;margin-bottom:8px}
+.oc-sheet .oc-stack i{box-shadow:0 0 0 2px #fff}
+.oc-sheet .oc-stack i:has(img),.oc-sheet .oc-logo:has(img){box-shadow:0 0 0 2px #fff,inset 0 0 0 1px var(--oc-line)}
+.oc-write .oc-soft{background:none;box-shadow:none;padding:0;border-radius:0}
+.oc-foot{border-top:1px solid var(--oc-line);padding:14px 20px;background:#fbfcfe}
+/* Desktop: action beside the summary, the four steps across */
 @media(min-width:960px){
- .oc-wrap{max-width:1080px;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:start;gap:18px;padding-top:36px}
- .oc-hero{grid-column:1/-1;padding:38px 24px 30px}
+ .oc-wrap{max-width:1080px;padding-top:36px}
+ .oc-sheet>.oc-hero{padding:38px 24px 30px}
  .oc-cta{grid-template-columns:1fr 1fr;max-width:520px}
- .oc-main,.oc-side{gap:18px}
- .oc-side{position:sticky;top:96px}
+ .oc-row{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+ .oc-row>.oc-sec,.oc-journey{padding:26px 28px}
+ .oc-row>.oc-sec+.oc-sec{border-top:0;border-inline-start:1px solid var(--oc-line)}
+ .oc-journey .oc-steps{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+ .oc-journey .oc-step{grid-template-columns:1fr;gap:10px;padding-bottom:0;align-content:start}
+ .oc-journey .oc-step::before{top:16px;bottom:auto;right:34px;left:-18px;width:auto;height:2px}
+ .oc-journey .oc-step:last-child::before{display:none}
 }
-@media(max-width:520px){.oc-soft{grid-template-columns:44px minmax(0,1fr)}.oc-soft button{grid-column:1/-1}}
+@media(max-width:959px){.oc-wrap{padding:14px 10px 48px}.oc-sheet{border-radius:24px}}
+@media(max-width:520px){.oc-soft:not(.oc-write *){grid-template-columns:44px minmax(0,1fr)}.oc-soft button{grid-column:1/-1}}
 @media(hover:hover) and (pointer:fine){.oc-btn1:not(:disabled):hover{filter:brightness(1.05)}.oc-btn2:hover,.oc-soft button:hover{color:var(--oc-blue)}.oc-copy:not([data-done=true]):hover{background:#eef5ff}.oc-items summary:hover{background:#eef2f7}}
 @media(prefers-reduced-motion:reduce){.order-confirm *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.oc-ring{stroke-dashoffset:0}.oc-disc{transform:none;opacity:1}.oc-tick{stroke-dashoffset:0}}
+/* Writing offer as the action column: icon, words and button stacked, centred beside the summary */
+.oc-write{display:grid;align-content:center}
+.oc-write .oc-soft{grid-template-columns:1fr;justify-items:start;gap:10px}
+.oc-write .oc-soft-ic{width:48px;height:48px}
+.oc-write .oc-soft b{font-size:18px}
+.oc-write .oc-soft small{font-size:15px}
+.oc-write .oc-soft button{grid-column:auto;height:46px;padding:0 22px;margin-top:6px;font-size:15px;color:var(--oc-blue);box-shadow:inset 0 0 0 1.5px #1673e655}

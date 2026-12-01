@@ -87,9 +87,15 @@ export default function OrderConfirmation({ ctx, id }: { ctx: Ctx; id: string })
     ];
     const rows = articles.map(article => ({ id: article.id, name: String(article.website_name || '').trim() || 'אתר', url: String(article.website_url || '').replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''), price: Number(article.unit_price ?? article.publication_price ?? 0) + (article.editorial ? Number(article.editorial_price || 0) : 0), logo: ctx.catalog.find(site => site.id === article.website_id)?.logo_url }));
     const initial = (name: string) => name.trim().slice(0, 1).toUpperCase();
+    // One sheet (owner approved 01.12.2026): status on top, then the step to take beside the summary, then the journey.
+    // The action column is the bank transfer, or the professional-writing offer once the order can be worked.
+    const writing = !cancelled && (view === 'paid' || view === 'monthly') && articles.some(article => !article.editorial);
+    const bankPanel = !cancelled && view === 'bank';
+    const journey = <><h2>מה קורה עכשיו</h2><Steps steps={steps}/></>;
     return <section className="order-confirm" dir="rtl">
         <div className="oc-wrap">
-            <div className="oc-card oc-hero">
+            <div className="oc-sheet">
+            <div className="oc-hero">
                 {hero.mark}
                 <span className={'oc-pill is-' + hero.pill[0]}><span className="oc-dot"/>{hero.pill[1]}</span>
                 <h1>{hero.title}</h1>
@@ -99,8 +105,8 @@ export default function OrderConfirmation({ ctx, id }: { ctx: Ctx; id: string })
                 {!cancelled && view === 'card' && <div className="oc-cta">{card?.card_enabled && <button type="button" className="oc-btn1" disabled={busy} onClick={payByCard}><CreditCard size={18}/>{busy ? 'פותח תשלום…' : 'השלמת התשלום באשראי'}</button>}<button type="button" className="oc-btn2" onClick={() => ctx.go('purchased/orders')}>לצפייה בהזמנה</button></div>}
                 {cancelled && <div className="oc-cta"><button type="button" className="oc-btn2" onClick={() => ctx.go('purchased/orders')}>לצפייה בהזמנה</button></div>}
             </div>
-            <div className="oc-main">
-            {!cancelled && view === 'bank' && <div className="oc-card oc-sec">
+            <div className="oc-row">
+            {bankPanel ? <div className="oc-sec oc-act">
                 <h2>פרטי ההעברה</h2>
                 <div className="oc-bank">
                     <CopyRow label="סכום להעברה (כולל מע״מ)" value={money(due)} copy={String(Math.round(due) / 100)}/>
@@ -110,12 +116,11 @@ export default function OrderConfirmation({ ctx, id }: { ctx: Ctx; id: string })
                 </div>
                 {bank?.bank_name && <p className="oc-hint">{bank.bank_name}</p>}
                 <div className="oc-upload"><button type="button" className="oc-btn1" onClick={reportPayment}><Upload size={18}/>ביצעתי העברה · העלאת אסמכתא</button></div>
-            </div>}
-            <div className="oc-card oc-sec"><h2>מה קורה עכשיו</h2><Steps steps={steps}/></div>
-            {!cancelled && (view === 'paid' || view === 'monthly') && articles.some(article => !article.editorial) && <div className="oc-soft"><span className="oc-soft-ic"><PenLine size={20}/></span><div><b>אין זמן לכתוב?</b><small>אפשר להוסיף כתיבה מקצועית לכל אחד מהאתרים גם עכשיו.</small></div><button type="button" onClick={() => ctx.go('purchased/articles')}>הוספת כתיבה</button></div>}
-            </div>
-            <div className="oc-side">
-            <div className="oc-card oc-sec oc-sum">
+            </div> : writing ? <div className="oc-sec oc-act oc-write">
+                <h2>כתיבה מקצועית</h2>
+                <div className="oc-soft"><span className="oc-soft-ic"><PenLine size={20}/></span><div><b>אין זמן לכתוב?</b><small>אפשר להוסיף כתיבה מקצועית לכל אחד מהאתרים גם עכשיו.</small></div><button type="button" onClick={() => ctx.go('purchased/articles')}>הוספת כתיבה</button></div>
+            </div> : <div className="oc-sec oc-act">{journey}</div>}
+            <div className="oc-sec oc-sum">
                 <h2>סיכום ההזמנה</h2>
                 {rows.length > 0 && <details className="oc-items">
                     <summary><span className="oc-stack" aria-hidden="true">{rows.slice(0, 3).map(row => <i key={row.id}>{row.logo ? <img src={row.logo} alt="" loading="lazy"/> : initial(row.name)}</i>)}</span><span className="oc-items-label"><b>{siteWord} בהזמנה</b><small>כתבה אחת בכל אתר</small></span><ChevronDown size={18} className="oc-chev" aria-hidden="true"/></summary>
@@ -127,7 +132,9 @@ export default function OrderConfirmation({ ctx, id }: { ctx: Ctx; id: string })
                 <div className="oc-line"><span>מע״מ {Number(order.vat_percent ?? 18)}%</span><strong>{money(left ? left.vat : order.vat)}</strong></div>
                 <div className="oc-line is-total"><span>{left ? 'סה״כ אחרי זיכוי' : 'סה״כ'}</span><strong>{money(left ? left.total : order.total)}</strong></div>
             </div>
-            <p className="oc-help">שאלה על ההזמנה? <a href={WHATSAPP} target="_blank" rel="noreferrer"><MessageCircle size={15} aria-hidden="true"/>דברו איתנו בוואטסאפ</a> · <bdi>050-750-8850</bdi></p>
+            </div>
+            {(bankPanel || writing) && <div className="oc-sec oc-journey">{journey}</div>}
+            <div className="oc-foot"><p className="oc-help">שאלה על ההזמנה? <a href={WHATSAPP} target="_blank" rel="noreferrer"><MessageCircle size={15} aria-hidden="true"/>דברו איתנו בוואטסאפ</a> · <bdi>050-750-8850</bdi></p></div>
             </div>
         </div>
     </section>;
