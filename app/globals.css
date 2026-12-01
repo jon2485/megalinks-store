@@ -781,15 +781,6 @@
 @media(max-width:360px){.bundle-premium-content{padding:15px}.bundle-final-price>strong{font-size:25px}.bundle-price-grid{gap:6px}.bundle-premium-site>a{font-size:13px}.bundle-regular-price>s{font-size:16px}}
 
 /* Branded loading: original symbol, stationary M and independently rotating ring. */
-.brand-loading-screen{position:fixed!important;inset:0!important;z-index:1000!important;display:grid!important;place-items:center!important;width:100%!important;min-height:100dvh!important;background:#fff!important;color:#10294b!important;padding:24px!important;cursor:progress;}
-.brand-loading-content{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;max-width:100%;}
-.brand-loading-symbol{position:relative;width:clamp(140px,19vw,210px);aspect-ratio:1;margin-bottom:12px;flex:none;}
-.brand-loading-symbol img{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;max-width:none!important;object-fit:contain!important;}
-.brand-loading-ring{animation:brand-loading-turn 1.5s linear infinite;transform-origin:center;}
-.brand-loading-title{font-family:'Heebo',Arial,sans-serif!important;font-size:clamp(22px,2.3vw,30px)!important;font-weight:800!important;line-height:1.5!important;color:#10294b!important;margin:0!important;}
-.brand-loading-description{font-size:16px!important;line-height:1.6!important;color:#47617b!important;margin:0!important;}
-@keyframes brand-loading-turn{to{transform:rotate(360deg)}}
-@media(prefers-reduced-motion:reduce){.brand-loading-ring{animation:none;}}
 /* Approved modern Hebrew offer typography and a shared central axis. */
 .bundle-premium-card{font-family:'Heebo',Arial,Helvetica,sans-serif!important;font-style:normal;}
 .bundle-premium-heading{width:100%;align-items:center!important;text-align:center!important;}

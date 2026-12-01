@@ -1,0 +1,42 @@
+/* Page loading screen (owner 01.12.2026): frosted veil, comet arc around the M, check on finish, page enters with a quick un-blur.
+   Only transform and opacity animate, so the spin stays smooth on the compositor even while the page is busy loading. */
+.ml-loader{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;width:100%;min-height:100dvh;padding:24px;
+  background:rgba(255,255,255,.76);-webkit-backdrop-filter:blur(14px) saturate(1.1);backdrop-filter:blur(14px) saturate(1.1);
+  color:#10294b;cursor:progress;animation:ml-loader-in .2s ease-out both;}
+.ml-loader-symbol{position:relative;width:clamp(112px,14vw,150px);aspect-ratio:1;flex:none;}
+.ml-comet{position:absolute;inset:0;will-change:transform;transform:translateZ(0);backface-visibility:hidden;
+  animation:ml-comet-spin .9s linear infinite;}
+.ml-comet::before{content:"";position:absolute;inset:0;border-radius:50%;
+  background:conic-gradient(from 0deg,rgba(29,228,216,0) 0deg,rgba(29,228,216,0) 60deg,rgba(29,228,216,.5) 200deg,#2fd0e0 290deg,#5b7cf0 359deg,rgba(91,124,240,0) 360deg);
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 6.5px));
+          mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 6.5px));}
+.ml-comet::after{content:"";position:absolute;top:-2px;left:50%;width:11px;height:11px;margin-left:-5.5px;border-radius:50%;background:#5b7cf0;
+  box-shadow:0 0 10px 3px rgba(91,124,240,.55),0 0 22px 6px rgba(29,228,216,.25);}
+.ml-ring-full{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);opacity:0;}
+.ml-ring-full circle{fill:none;stroke:url(#ml-ring-g);stroke-width:6;stroke-linecap:round;stroke-dasharray:302;stroke-dashoffset:302;}
+.ml-loader-symbol img.ml-m{position:absolute;inset:22%;width:56%;height:56%;max-width:none;object-fit:contain;transition:opacity .2s,transform .25s;}
+.ml-check{position:absolute;inset:28%;width:44%;height:44%;opacity:0;}
+.ml-check path{fill:none;stroke:url(#ml-check-g);stroke-width:9;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:43;stroke-dashoffset:43;}
+/* finish: the arc closes into a full ring and the M gives way to a check */
+.ml-loader-exit{animation:none;}
+.ml-loader.is-done .ml-comet{opacity:0;animation:none;}
+.ml-loader.is-done .ml-ring-full{opacity:1;}
+.ml-loader.is-done .ml-ring-full circle{animation:ml-draw .32s cubic-bezier(.3,.7,.3,1) forwards;}
+.ml-loader.is-done .ml-m{opacity:0;transform:scale(.7);}
+.ml-loader.is-done .ml-check{animation:ml-show .08s .17s both;}
+.ml-loader.is-done .ml-check path{animation:ml-draw .3s .16s cubic-bezier(.4,.8,.3,1) forwards;}
+.ml-loader.is-done .ml-loader-symbol{animation:ml-pop .32s .3s ease-out;}
+/* leave: the veil dissolves */
+.ml-loader.is-leaving{animation:ml-loader-out .36s ease-in forwards;}
+.ml-loader.is-leaving .ml-loader-symbol{transition:transform .3s,opacity .25s;transform:scale(.9);opacity:0;}
+/* the new page comes in */
+html.ml-page-entering body>:not(.ml-loader):not(aside):not([data-sonner-toaster]){animation:ml-page-enter .45s cubic-bezier(.2,.7,.2,1) both;}
+@keyframes ml-comet-spin{from{transform:translateZ(0) rotate(0deg)}to{transform:translateZ(0) rotate(360deg)}}
+@keyframes ml-draw{to{stroke-dashoffset:0}}
+@keyframes ml-show{from{opacity:0}to{opacity:1}}
+@keyframes ml-pop{50%{transform:scale(1.06)}}
+@keyframes ml-loader-in{from{opacity:0}}
+@keyframes ml-loader-out{to{opacity:0}}
+@keyframes ml-page-enter{from{opacity:.55;filter:blur(6px);transform:translateY(10px)}to{opacity:1;filter:none;transform:none}}
+/* calm: system reduced motion or the site's "עצירת אנימציות" button */
+@media (prefers-reduced-motion:reduce){.ml-comet,.ml-loader{animation:none}}

@@ -13,6 +13,7 @@ import FloatingWhatsApp from './floating-whatsapp';
 import './floating-whatsapp.css';
 import AccessibilityMenu from './accessibility-menu';
 import './accessibility-menu.css';
+import './page-loader.css';
 import './privacy-note.css';
 import FormMessages from './form-messages';
 import BrandLoading from './brand-loading';
