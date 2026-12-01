@@ -69,6 +69,8 @@ img{display:block;max-width:100%;height:auto}
 .bar nav a:hover{background:#ffffff14;color:#fff}
 .bar .btn{height:42px;padding:0 18px;font-size:.95rem;background:#4A69E7;color:#fff;box-shadow:none}
 @media (max-width:900px){.bar nav{display:none}.bar{justify-content:space-between}.bar__logo{height:28px}}
+/* Owner 01.12.2026 (option B): the links sit in the true middle of the screen, logo right, buttons left. Phones hide the links, so they keep the old bar. */
+@media (min-width:901px){.bar{display:grid;grid-template-columns:1fr auto 1fr}.bar>a:first-child{justify-self:start}.bar nav{margin:0}.bar__acts{justify-self:end}}
 
 /* ---------- 1 HERO: the brand gradient over the city, three quiet planes ---------- */
 .hero .sc-stage{background:#3FA6E4}
