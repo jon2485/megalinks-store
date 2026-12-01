@@ -1,0 +1,8 @@
+/* Orders list, owner approved 01.12.2026 (mockup /mnt/project-files/admin-review/02-orders):
+   one size for the main facts (order number, customer, sum: 16 bold), one for the details (14), and on a phone
+   the site address gets its own line instead of breaking in the middle. Scoped to the orders list rows. */
+.om-order .sv2-who b{font-size:16px!important}
+.om-order .sv2-num.lg bdi{font-size:16px!important}
+.om-order .sv2-ord time,.om-order small.sv2-dsk,.om-order .sv2-site1,.om-order .sv2-pub,.om-order .sv2-pub bdi,.om-order small.sv2-mob,.om-order small.sv2-mob bdi{font-size:14px!important}
+.sv2-orders .sv2-th:has(+.sv2-olist) span{font-size:14px!important}
+.om-order small.sv2-mob .sv2-mob-site{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}

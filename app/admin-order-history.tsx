@@ -16,6 +16,7 @@ import type {Ctx} from './workspace';
 import {downloadAdminWorkbook} from './admin-export';
 import './orders-reference.css';
 import './orders-modern.css';
+import './orders-list-sizes.css';
 import {OrderPanel} from './admin-order-panel';
 import {orderSites,siteLabel,RecordPanel} from './order-list-parts';
 import {orderMoney} from './order-presentation';
@@ -93,7 +94,7 @@ export default function AdminOrderHistory({ctx,openOrder,initialUnpaid=false}:{c
       return <React.Fragment key={o.id}>{startsAbandoned&&<div className="sv2-grp n0 sv2-grp-trash"><span>נזנחו, מעל {ORDER_ABANDONED_DAYS} ימים</span>{Number(counts.abandoned)>0&&<button type="button" className="sv2-btn sm quiet sv2-trash-all" onClick={()=>openOrderTrash(ctx,{abandoned:Number(counts.abandoned)})}><Trash2 size={15} aria-hidden="true"/>העברת כל הנזנחות לפח <bdi>({Number(counts.abandoned)})</bdi></button>}</div>}<article className={'om-order sv2-order is-tone-'+pay.tone+(cancelAsk?' has-cancel':'')+(primary?' has-cta':'')+(cancelled?' is-cancelled':'')+(trashed?' is-trashed':'')+(open?' is-open':'')}>
       <div className="sv2-tr sv2-orow" style={cols} onClick={toggle}>
        <div className="sv2-ord"><b><bdi>#{String(o.number).replace(/^#/,'')}</bdi></b><time dateTime={o.created}>{orderDate(o.created)}</time></div>
-       <div className="sv2-who"><span className="sv2-av sm" style={{background:avatarTone(name)}} aria-hidden="true">{name.trim().slice(0,1)||'ל'}</span><span><b>{name||'לקוח'}</b><small className="sv2-dsk">{monthly?'חודשית':'רגילה'}{sites.length?' · '+(sites.length===1?'אתר אחד':sites.length+' אתרים'):''}</small><small className="sv2-mob"><bdi>{num}</bdi> · {orderDate(o.created).slice(0,5)}{siteText&&<> · <bdi dir="ltr">{siteText}</bdi></>}</small></span></div>
+       <div className="sv2-who"><span className="sv2-av sm" style={{background:avatarTone(name)}} aria-hidden="true">{name.trim().slice(0,1)||'ל'}</span><span><b>{name||'לקוח'}</b><small className="sv2-dsk">{monthly?'חודשית':'רגילה'}{sites.length?' · '+(sites.length===1?'אתר אחד':sites.length+' אתרים'):''}</small><small className="sv2-mob"><bdi>{num}</bdi> · {orderDate(o.created).slice(0,5)}{siteText&&<bdi dir="ltr" className="sv2-mob-site">{siteText}</bdi>}</small></span></div>
        <div className="sv2-favs"><small className="sv2-ml">אתרים</small>{sites.length>0&&<bdi className="sv2-site1" dir="ltr" title={sites.map((x:Row)=>siteLabel(x)).join(', ')}>{siteName(siteLabel(sites[0]))}</bdi>}{sites.length>1&&<span className="sv2-more" title={sites.slice(1).map((x:Row)=>siteLabel(x)).join(', ')}><bdi dir="ltr">+{sites.length-1}</bdi></span>}{!sites.length&&<span className="sv2-muted">אין פריטים</span>}</div>
        <div className="sv2-paycell"><small className="sv2-ml">תשלום</small><span className={'sv2-pill '+payPill(pay.tone)} title={o.payment_label||undefined}><i/>{pay.label}</span>{note&&<small className="sv2-sub">{note}</small>}</div>
        <div className="sv2-pubcell"><small className="sv2-ml">פרסום</small><Pub o={o}/></div>
