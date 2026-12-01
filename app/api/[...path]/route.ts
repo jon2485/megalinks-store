@@ -118,6 +118,14 @@ const adminKinds = ['supplier', 'bundle', 'instruction', 'package', 'announcemen
 const ownKinds = ['customer', 'strategy', 'ticket', 'affiliate', 'payout'];
 const aiDefaultModel = (provider = 'anthropic') => provider === 'anthropic' ? ANTHROPIC_DEFAULT_MODEL : provider === 'gemini' ? GEMINI_DEFAULT_MODEL : provider === 'openai' ? 'gpt-4.1-mini' : '';
 // "מצאו לי אתרים מתאימים" (owner 27.11.2026): the AI connection the admin set; site reading asks for the small model.
+// Security audit 01.12.2026: only these types may be an article's main/secondary image or open in the browser as a
+// picture. Any other uploaded file (text/html, csv, txt...) is served as a download, so it can never render as a page.
+const ARTICLE_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+const isArticleImage = (f: Row | null | undefined) => !!f && ARTICLE_IMAGE_TYPES.includes(String(f.type));
+function storedFileHeaders(f: Row, inline: boolean) {
+    const picture = inline && isArticleImage(f);
+    return { 'Content-Type': picture ? String(f.type) : 'application/octet-stream', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; sandbox", 'Content-Disposition': picture ? 'inline' : 'attachment' };
+}
 async function siteAi(): Promise<AiRun> {
     const c = await connection('ai');
     assert(c.enabled && c.secret, 'חיבור ה-AI אינו פעיל. מגדירים אותו ב״חיבורים והגדרות״.', 503);
@@ -321,7 +329,7 @@ async function validBrief(input: Row, w: Row, u: Row, cache?: BriefCache) { cons
     if (hasAgencyCentre(u)) { const hit = usedSiteHitIn(await briefCached(cache, 'used:' + c.id, () => usedSitesOf(u, c.id)), w); if (hit) { assert(input.confirm_used_site === true || input.used_site_confirmed === true, 'USED_SITE:' + JSON.stringify({ site: w.name, customer: JSON.parse(c.data || '{}').name || '', ...hit }), 409); (d as Row).used_site_confirmed = true; } }
 } const attached = [d.image_id, d.document_id].filter(Boolean), attachedFiles = await briefCached(cache, 'files:' + JSON.stringify(attached), () => mapIn('files', 'id', attached));
     for (const file of attached)
-    owns(u, attachedFiles.get(String(file)) || null); return d; }
+    owns(u, attachedFiles.get(String(file)) || null); if (d.image_id) assert(isArticleImage(attachedFiles.get(String(d.image_id))), 'יש לצרף קובץ תמונה תקין (JPG, PNG, WEBP או GIF)'); return d; }
 type ResponseAccess={privileged:boolean};
 async function handle(r: Request,access:ResponseAccess) {
     const p = new URL(r.url).pathname.replace(/^\/api\//, '').split('/');
@@ -390,7 +398,7 @@ async function handle(r: Request,access:ResponseAccess) {
         const a = await one('SELECT a.*,w.name AS website_name,w.url AS website_url FROM articles a JOIN websites w ON w.id=a.website_id WHERE a.id=?', token.resource);
         assert(a, 'כתבה לא נמצאה', 404);
         if(method==='GET'&&query.get('asset')==='word'){return new Response(await articleDocx(a) as BodyInit,{headers:{'Content-Type':'application/vnd.openxmlformats-officedocument.wordprocessingml.document','Content-Disposition':'attachment; filename=article.docx'}});}
-        if(method==='GET'&&['image','document','inline'].includes(query.get('asset')||'')){const data=JSON.parse(a.data);const fileId=query.get('asset')==='inline'?(await inlineImages(a.content)).find(i=>i.id===query.get('image'))?.id:query.get('asset')==='image'?(query.get('secondary')==='1'?data.secondary_image_id:data.image_id):data.document_id;assert(fileId,'לכתבה לא צורף קובץ',404);const f=await one('SELECT * FROM files WHERE id=?',fileId);assert(f,'הקובץ לא נמצא',404);const blob=await env.BUCKET?.get(f.key);assert(blob,'הקובץ לא נמצא',404);return new Response(blob.body,{headers:{'Content-Type':f.type,'X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'",'Content-Disposition':['image','inline'].includes(query.get('asset')||'')?'inline':'attachment'}});}
+        if(method==='GET'&&['image','document','inline'].includes(query.get('asset')||'')){const data=JSON.parse(a.data);const fileId=query.get('asset')==='inline'?(await inlineImages(a.content)).find(i=>i.id===query.get('image'))?.id:query.get('asset')==='image'?(query.get('secondary')==='1'?data.secondary_image_id:data.image_id):data.document_id;assert(fileId,'לכתבה לא צורף קובץ',404);const f=await one('SELECT * FROM files WHERE id=?',fileId);assert(f,'הקובץ לא נמצא',404);const blob=await env.BUCKET?.get(f.key);assert(blob,'הקובץ לא נמצא',404);return new Response(blob.body,{headers:query.get('asset')==='document'?{'Content-Type':f.type,'X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; sandbox",'Content-Disposition':'attachment'}:storedFileHeaders(f,true)});}
         if (method === 'GET')
             return response({ article: { id: a.id, title: a.title, content: await supplierContent(a.content,'/api/supplier/'+p[1]+'?asset=inline&image='), website_name: a.website_name,website_url: a.website_url||'',scheduled:JSON.parse(a.data).scheduled||'',meta_description:JSON.parse(a.data).meta_description||'',client_notes:JSON.parse(a.data).client_notes||'',secondary_image:!!JSON.parse(a.data).secondary_image_id,secondary_image_credit:JSON.parse(a.data).secondary_image_credit||'',image_credit:JSON.parse(a.data).image_credit||'',image_credit_url:JSON.parse(a.data).image_credit_url||'',image:!!JSON.parse(a.data).image_id,document:!!JSON.parse(a.data).document_id,cancel_pending:!!JSON.parse(a.data).cancel_pending,waiting_fixes:!!JSON.parse(a.data).supplier_hold_at&&a.status!=='sent',issue:await issueForSupplier(a),link_review:await linkReviewForSupplier(a) }, expires: token.expires });
         if (method === 'POST') {
@@ -472,8 +480,8 @@ async function handle(r: Request,access:ResponseAccess) {
         const job=rows.find(j=>j!.id===decodeURIComponent(p[1] || '')); assert(job,'המשלוח לא נמצא',404);
         const article=parse(await one('SELECT * FROM articles WHERE id=?',job.article_id)); assert(article,'כתבה לא נמצאה',404);
         if(method==='GET'&&query.get('asset')==='word')return new Response(await articleDocx(article) as BodyInit,{headers:{'Content-Type':'application/vnd.openxmlformats-officedocument.wordprocessingml.document','Content-Disposition':'attachment; filename=article.docx'}});
-        if (method==='GET' && query.get('inline')){const image=(await inlineImages(article.content)).find(i=>i.id===query.get('inline'));assert(image,'התמונה אינה חלק מהמשלוח',404);const f=await one('SELECT * FROM files WHERE id=?',image.id);assert(f,'התמונה לא נמצאה',404);const blob=await env.BUCKET?.get(f.key);assert(blob,'התמונה לא נמצאה',404);return new Response(blob.body,{headers:{'Content-Type':f.type,'X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'"}});}
-        if (method==='GET' && query.get('image')==='1') { const f=await one('SELECT * FROM files WHERE id=?',(query.get('secondary')==='1'?article.secondary_image_id:article.image_id)||''); assert(f,'תמונה לא נמצאה',404); const blob=await env.BUCKET?.get(f.key); assert(blob,'תמונה לא נמצאה',404); return new Response(blob.body,{headers:{'Content-Type':f.type,'X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'"}}); }
+        if (method==='GET' && query.get('inline')){const image=(await inlineImages(article.content)).find(i=>i.id===query.get('inline'));assert(image,'התמונה אינה חלק מהמשלוח',404);const f=await one('SELECT * FROM files WHERE id=?',image.id);assert(f,'התמונה לא נמצאה',404);const blob=await env.BUCKET?.get(f.key);assert(blob,'התמונה לא נמצאה',404);return new Response(blob.body,{headers:storedFileHeaders(f,true)});}
+        if (method==='GET' && query.get('image')==='1') { const f=await one('SELECT * FROM files WHERE id=?',(query.get('secondary')==='1'?article.secondary_image_id:article.image_id)||''); assert(f,'תמונה לא נמצאה',404); const blob=await env.BUCKET?.get(f.key); assert(blob,'תמונה לא נמצאה',404); return new Response(blob.body,{headers:storedFileHeaders(f,true)}); }
         if (method==='GET') return response({delivery:u.role==='admin'?job:supplierDelivery(job),article:{id:article.id,title:article.title,content:await supplierContent(article.content,'/api/supplier-inbox/'+encodeURIComponent(job.id)+'?inline='),image_id:article.image_id,image_credit:article.image_credit,image_credit_url:article.image_credit_url,secondary_image_id:article.secondary_image_id,secondary_image_credit:article.secondary_image_credit,meta_description:article.meta_description,client_notes:article.client_notes,scheduled:article.scheduled||'',status:article.status,cancel_pending:!!article.cancel_pending}});
         if (method==='POST') { const b=await json(r); assert(!article.cancel_pending,'הכתבה ממתינה לביטול; דיווח פרסום חסום',409); assert(article.status==='sent','הכתבה אינה ממתינה לפרסום',409); assert(!['blocked','failed','requested','writing'].includes(job.status),'המשלוח אינו מוכן',409); assert(job.demo||String(b.url||'').trim(),'יש להזין קישור לפרסום');let url='';if(!job.demo){try{url=httpUrl(b.url||'');}catch{assert(false,'הקישור לא תקין. יש להדביק את הכתובת המלאה של הכתבה, שמתחילה ב־https://');}} if(!job.demo){const w=await website(article.website_id,true);const check:Row=await verifyPublishedArticle(url,w.url,article);if(!check.ok&&check.manual_review)return response(await saveLinkReview(article,url,check,u,'inbox'));assert(check.ok,check.message,422);}
             const publication=publicationPeriod();await db().batch([articleGuard(article),stmt("UPDATE articles SET status=?,published_url=?,version=version+1,updated=?,data=json_set(data,'$.published_month',?,'$.published_at',?) WHERE id=? AND status='sent'",job.demo?'demo_completed':'published',url,publication.stamp,publication.month,publication.stamp,article.id),stmt('UPDATE jobs SET status=?,updated=? WHERE id=?',job.demo?'demo_completed':'completed',now(),job.id)]);
@@ -862,9 +870,9 @@ if (p[0] === 'cart') {
                 data.words= Math.max(100,Math.min(5000,Math.floor(Number(b.brief.words)||500)));
                 const w=await website(a.website_id,true); assert(!w.single_link_only || !data.target_url_2,'באתר זה מותר קישור אחד בלבד');
             }
-            if(data.secondary_image_id)owns(u,await one('SELECT * FROM files WHERE id=?',data.secondary_image_id));
+            if(data.secondary_image_id)assert(isArticleImage(owns(u,await one('SELECT * FROM files WHERE id=?',data.secondary_image_id))),'יש לצרף קובץ תמונה תקין (JPG, PNG, WEBP או GIF)');
             if (data.image_id)
-                owns(u, await one('SELECT * FROM files WHERE id=?', data.image_id));
+                assert(isArticleImage(owns(u, await one('SELECT * FROM files WHERE id=?', data.image_id))), 'יש לצרף קובץ תמונה תקין (JPG, PNG, WEBP או GIF)');
             // An admin fixing an article during review or after approval keeps its status.
             // A customer edit of a submitted article sends it back for editing (approved articles are locked above).
             const keepReview = u.role==='admin' && ['admin_review','approved'].includes(a.status);
@@ -900,6 +908,7 @@ if (p[0] === 'cart') {
             assert(plainText(a.content).trim() || ['writing', 'cancelled'].includes(next), 'יש להוסיף תוכן לכתבה');
             assert(b.version === a.version, 'הכתבה עודכנה במקביל', 409);
             // 24.11.2026 The check that just passed stays valid for the version this save creates (the content did not change), so the admin does not see it as out of date.
+            if(next==='approved'){const imgData=JSON.parse(a.data||'{}');for(const key of ['image_id','secondary_image_id'])if(imgData[key])assert(isArticleImage(await one('SELECT * FROM files WHERE id=?',imgData[key])),'התמונה של הכתבה אינה קובץ תמונה תקין. יש להחליף אותה לפני האישור',422);}
             let passed:Row|null=null;if(next==='admin_review'){const validation=await articleChecks(a);assert(validation.ok,validation.errors.join(' · '),422);passed=validation;}
             if(next==='revisions')assert(maxText(b.note,3000).trim(),'יש לפרט את הסיבה להחזרה לתיקון');
             const statusData=JSON.parse(a.data);if(passed)statusData.validation={...passed,article_version:a.version+1};if(next==='admin_review'){statusData.first_submitted_at||=now();statusData.submitted_at=now();statusData.review_requested_at=now();}if(next==='published')statusData.published_at=now();if(next==='approved'){const at=dispatchAtFor(statusData);if(at&&Date.parse(at)>Date.parse(now())){statusData.dispatch_at=at;delete statusData.dispatch_attempted_at;}else delete statusData.dispatch_at;}

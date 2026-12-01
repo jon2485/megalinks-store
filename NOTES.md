@@ -2818,3 +2818,9 @@ Owner: "הגיע אבל לא מיושר לעברית. והתמונה עצמה ל
 - Checked on Miniflare D1: numbered params ?1..?5 work and the NOT NULL failure rolls back the batch with message "NOT NULL constraint failed".
 - Test: `tests/price-quote-accept-race.mjs` (real module on node:sqlite, a gate holds the accept between read and write): late accept after checkout and after cancel -> 409, quote stays closed, no lines back in the cart; normal accept still works. Fails without the fix. `tests/price-quotes.mjs` still passes.
 - Not done (report's optional extra): moving the 'ordered' close into createOrder's batch. The guards above already stop the reuse.
+
+## 01.12.2026: security fix 3 of the audit: an uploaded HTML file could pose as an article image (owner: "נמשיך להבאה")
+- Why: audit finding 3 (app/api/route:article-image-id-unchecked-type:text-html-inline). A customer could set an uploaded text/html file as the main/secondary image; approved straight from "review" (articleChecks only ran on admin_review), the supplier-inbox and supplier-link image endpoints served it inline as a page on the store origin (phishing form for the admin/supplier).
+- `app/api/[...path]/route.ts`: ARTICLE_IMAGE_TYPES (jpeg/png/webp/gif) + isArticleImage + storedFileHeaders. Order creation and article save refuse a non-image image_id/secondary_image_id; approval re-checks both image types (422); supplier-inbox ?image=1 / ?inline and supplier ?asset=image/inline serve any non-image as application/octet-stream + attachment + CSP sandbox (old rows are covered too). text/html uploads as plain files are still allowed.
+- Test: `tests/article-image-type.mjs` (Miniflare, needs `npm run build`). Fails without the fix. supplier-privacy, security-audit and ai-budget-site-match still pass.
+- Pre-existing, unrelated: `tests/integration.mjs` fails the same way with and without this fix (supplier link check 422 "הקישור מוביל לכתבה אחרת" in its fixture). Not touched.
