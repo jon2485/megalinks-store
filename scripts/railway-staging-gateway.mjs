@@ -92,10 +92,22 @@ export function createStagingGateway({accounts,sessionSecret,origin,upstreamPort
   }
   const path=stateDir+'/sessions.json';mkdirSync(stateDir,{recursive:true,mode:0o700});
   try{for(const [id,s] of JSON.parse(readFileSync(path,'utf8')))if(s.expires>Date.now())sessions.set(id,s);}catch(e){if(e.code!=='ENOENT')throw new Error('Cannot load staging sessions');}
+  // Security audit 01.12.2026: removing an account from the configured list revokes it everywhere. The gateway remembers
+  // every account id it was ever configured with (and the ids of saved password sessions); an id that is no longer in
+  // the list may not come back through Google sign-up, and its saved Google sessions stop working at once.
+  const removed=new Set();
+  if(signup){
+    const knownPath=stateDir+'/provisioned.json';let known=[];
+    try{known=JSON.parse(readFileSync(knownPath,'utf8'));if(!Array.isArray(known))known=[];}catch(e){if(e.code!=='ENOENT')throw new Error('Cannot load staging accounts history');}
+    const current=new Set(accounts.map(a=>a.id));
+    for(const id of [...known,...[...sessions.values()].map(s=>s.id).filter(Boolean)])if(!current.has(String(id)))removed.add(String(id));
+    const tmp=knownPath+'.tmp';writeFileSync(tmp,JSON.stringify([...new Set([...current,...removed])]),{mode:0o600});renameSync(tmp,knownPath);
+  }
+  const revoked=user=>removed.has(String(user?.id||''));
   function persist(){const tmp=path+'.tmp';writeFileSync(tmp,JSON.stringify([...sessions]),{mode:0o600});renameSync(tmp,path);}
   function prune(){for(const [id,s] of sessions)if(s.expires<=Date.now())sessions.delete(id);for(const [id,s] of attempts)if(s.until<=Date.now())attempts.delete(id);}
   function sign(value){return createHmac('sha256',Buffer.from(sessionSecret,'base64')).update(value).digest('base64url');}
-  function cookieSession(req){try{const cookie=(req.headers.cookie||'').split(';').map(s=>s.trim()).find(s=>s.startsWith(COOKIE+'='))?.slice(COOKIE.length+1);if(!cookie||cookie.length>200)return null;const [id,signature]=cookie.split('.');const expected=sign(id);if(!signature||signature.length!==expected.length||!timingSafeEqual(Buffer.from(signature),Buffer.from(expected)))return null;const session=sessions.get(sha(id));if(!session||session.expires<=Date.now())return null;if(session.user)return {account:session.user,key:sha(id)};const account=accounts.find(a=>a.id===session.id&&sha(a.hash)===session.version);return account?{account,key:sha(id)}:null;}catch{return null;}}
+  function cookieSession(req){try{const cookie=(req.headers.cookie||'').split(';').map(s=>s.trim()).find(s=>s.startsWith(COOKIE+'='))?.slice(COOKIE.length+1);if(!cookie||cookie.length>200)return null;const [id,signature]=cookie.split('.');const expected=sign(id);if(!signature||signature.length!==expected.length||!timingSafeEqual(Buffer.from(signature),Buffer.from(expected)))return null;const session=sessions.get(sha(id));if(!session||session.expires<=Date.now())return null;if(session.user)return revoked(session.user)?null:{account:session.user,key:sha(id)};const account=accounts.find(a=>a.id===session.id&&sha(a.hash)===session.version);return account?{account,key:sha(id)}:null;}catch{return null;}}
   const cookie=(value,ttl=TTL)=>`${COOKIE}=${value}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${value?Math.floor(ttl/1000):0}`;
   const readCookie=(req,name)=>(req.headers.cookie||'').split(';').map(s=>s.trim()).find(s=>s.startsWith(name+'='))?.slice(name.length+1)||'';
   const flowCookie=value=>`${FLOW}=${value}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${value?600:0}`;
@@ -132,6 +144,7 @@ export function createStagingGateway({accounts,sessionSecret,origin,upstreamPort
       // anyone else confirms the terms first. Nothing is created until they do.
       const identity={sub:claims.sub,email,name:String(claims.name||'').slice(0,120)};let known;
       try{known=await callApp('resolve',identity);}catch{return fail(503,'החשבון לא זמין כרגע. נסו שוב בעוד רגע.');}
+      if(known.status==='ok'&&revoked(known.user))return fail(403,'החשבון הזה הוסר מהמערכת. לשאלות פנו למנהל האתר.');
       if(known.status==='ok')return {status:303,body:'',headers:{'Set-Cookie':[startUserSession(known.user),flowCookie('')],Location:returnTo}};
       const payload=Buffer.from(JSON.stringify({...identity,returnTo,exp:Date.now()+1800000})).toString('base64url');
       return {status:303,body:'',headers:{'Set-Cookie':[signupCookie(payload+'.'+sign('signup.'+payload)),flowCookie('')],Location:GOOGLE_TERMS}};
@@ -170,6 +183,7 @@ export function createStagingGateway({accounts,sessionSecret,origin,upstreamPort
         if(form.get('accepted')!=='1')return page(400,'כדי לפתוח חשבון יש לסמן את אישור תנאי השימוש ומדיניות הפרטיות.');
         let opened;try{opened=await callApp('accept',{sub:pendingSignup.sub,email:pendingSignup.email,name:pendingSignup.name,accepted:true,marketing:form.get('marketing')==='1'});}catch{return page(503,'פתיחת החשבון לא הושלמה. נסו שוב בעוד רגע.');}
         if(opened.status!=='ok')return page(503,'פתיחת החשבון לא הושלמה. נסו שוב בעוד רגע.');
+        if(revoked(opened.user))return page(403,'החשבון הזה הוסר מהמערכת. לשאלות פנו למנהל האתר.');
         return finish(303,'',{'Set-Cookie':[startUserSession(opened.user),signupCookie('')],Location:safeReturn(pendingSignup.returnTo||'/')});
       }
       if(signup&&url.pathname===PASSWORD_PAGE&&req.method==='GET')return finish(200,formPage(url.searchParams.get('return_to')||'/'),{'Content-Security-Policy':PAGE_CSP});
