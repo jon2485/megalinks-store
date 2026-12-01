@@ -250,7 +250,8 @@ export async function agencyOverview(u:Row){
  const top=active.map(c=>({id:c.id,name:c.name,published:c.stats.month_published,spend:c.stats.month_spend})).filter(c=>c.published||c.spend).sort((x,y)=>y.published-x.published||y.spend-x.spend).slice(0,5);
  const recent=rows.filter(a=>a.status==='published').sort((x,y)=>String(y.published_at).localeCompare(String(x.published_at))).slice(0,5);
  return {kpis:{customers:active.length,customers_new_month:active.filter(c=>monthKey(c.created)===current).length,published_month:at.get(current)!.published,published_prev:at.get(previous)!.published,spend_month:at.get(current)!.spend,waiting:tasks.filter(t=>['review','revisions','draft'].includes(t.kind)).length,urgent:tasks.filter(t=>t.urgency<=2).length},
-  chart,tasks:tasks.slice(0,5),tasks_total:tasks.length,top,recent,unassigned_waiting:unassigned.waiting};
+  // tasks_open: what waits for the agency (the weekly scheduled notes are only for information, owner 01.12.2026).
+ chart,tasks:tasks.slice(0,5),tasks_total:tasks.length,tasks_open:tasks.filter(t=>t.kind!=='scheduled').length,open_tasks:tasks.filter(t=>t.kind!=='scheduled').slice(0,4),top,recent,unassigned_waiting:unassigned.waiting};
 }
 
 // ---------- admin view of an agency (spec 10), read only ----------
@@ -266,13 +267,17 @@ const targetKey=(url:string)=>{try{const x=new URL(url);return (x.hostname.repla
 export async function agencyLinks(u:Row,customerId:string){
  await agencyCustomer(u,customerId);
  const rows=(await agencyArticles(u)).map(agencyArticleRow).filter(a=>a.customer_id===customerId&&!a.demo&&a.status!=='cancelled'&&(a.paid||a.on_account));
- const groups=new Map<string,Row>();
+ const groups=new Map<string,Row>(),words=new Map<string,Row>();
  for(const a of rows)for(const [url,anchor] of [[a.target_url,a.anchor],[a.target_url_2,a.anchor_2]] as [string,string][]){
   if(!url)continue;const key=targetKey(url),g=groups.get(key)||{target_url:url,count:0,anchors:new Map<string,number>(),sites:new Set<string>(),last:''};
   g.count++;const an=String(anchor||'').trim()||'(בלי עוגן)';g.anchors.set(an,(g.anchors.get(an)||0)+1);g.sites.add(a.website_name);
   const when=a.published_at||a.purchased_at;if(when>g.last)g.last=when;groups.set(key,g);
+  // "ביטויי מפתח" (owner 01.12.2026): one row per phrase, the page it pointed to most, how many times, and on which sites.
+  const w=words.get(an)||{anchor:an,count:0,pages:new Map<string,Row>(),sites:new Set<string>(),last:''};
+  w.count++;const p=w.pages.get(key)||{target_url:url,count:0};p.count++;w.pages.set(key,p);w.sites.add(a.website_name);if(when>w.last)w.last=when;words.set(an,w);
  }
- return {links:[...groups.values()].map(g=>({target_url:g.target_url,count:g.count,last:g.last,sites:[...g.sites],anchors:[...g.anchors].map(([anchor,count])=>({anchor,count})).sort((x,y)=>y.count-x.count)})).sort((x,y)=>y.count-x.count)};
+ const keywords=[...words.values()].map(w=>{const pages=[...w.pages.values()].sort((x,y)=>y.count-x.count);return {anchor:w.anchor,count:w.count,target_url:pages[0]?.target_url||'',pages:pages.length,sites:[...w.sites],last:w.last};}).sort((x,y)=>y.count-x.count||String(y.last).localeCompare(String(x.last)));
+ return {keywords,links:[...groups.values()].map(g=>({target_url:g.target_url,count:g.count,last:g.last,sites:[...g.sites],anchors:[...g.anchors].map(([anchor,count])=>({anchor,count})).sort((x,y)=>y.count-x.count)})).sort((x,y)=>y.count-x.count)};
 }
 const NOTE_MAX=200,NOTE_TEXT=4000;
 export async function agencyNotes(u:Row,customerId:string){

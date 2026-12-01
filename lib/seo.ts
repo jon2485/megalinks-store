@@ -34,6 +34,7 @@ function isAgencyPath(rest:string[]){
     if(!rest.length)return true;
     if(!agencySections.has(rest[0]))return false;
     if(rest.length===1)return true;
+    if(rest[0]==='reports')return rest.length===2&&rest[1]==='expenses';
     if(rest[0]!=='customers'||!rest[1]||rest[1].length>200||rest.length>3)return false;
     return rest.length===2||agencyCustomerTabs.has(rest[2]);
 }
