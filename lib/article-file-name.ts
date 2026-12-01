@@ -14,6 +14,17 @@ export function articleFileName(a:{id?:unknown;title?:unknown},ext='docx'){
  const code=articleFileCode(a.id),title=articleFileTitle(a.title);
  return 'כתבה '+code+(title?' - '+title:'')+'.'+ext;
 }
+// Owner (01.12.2026): the article's images travel with the same code, "כתבה 3F9A1C - תמונה 1.jpg", so the Word file and
+// its images sit together in Downloads.
+export function articleImageFilePrefix(a:{id?:unknown},n:number|string){return 'כתבה '+articleFileCode(a.id)+' - תמונה '+n;}
+export function articleImageFileName(a:{id?:unknown},n:number|string,ext:string){return articleImageFilePrefix(a,n)+'.'+(String(ext||'jpg').replace(/[^a-z0-9]/gi,'').toLowerCase()||'jpg');}
+// The last part of an e-mail download link is only a label (the server finds the file by token and number), so it
+// stays short and ASCII: "3F9A1C.docx", "3F9A1C-1.jpg" instead of a long run of %D7%9B... in the address.
+export function mailFileUrlName(name:string){
+ const m=/\.([A-Za-z0-9]{1,5})$/.exec(name),ext=m?'.'+m[1].toLowerCase():'';
+ const base=(m?name.slice(0,-m[0].length):name).replace(/[^A-Za-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,60);
+ return (base||'file')+ext;
+}
 // ASCII name for old clients that ignore filename*, plus the full UTF-8 name.
 export function articleFileAscii(a:{id?:unknown},ext='docx'){return 'article-'+articleFileCode(a.id)+'.'+ext;}
 export function attachmentDisposition(name:string,ascii:string){

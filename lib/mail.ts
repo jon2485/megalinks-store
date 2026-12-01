@@ -2,7 +2,7 @@ import { env } from 'cloudflare:workers';
 import {emailList} from './catalog-fields';
 import { one, all, stmt, now, connection, externalFetch, parse, ApiError, mapIn } from './server';
 import { articleDocx } from './delivery-docx';
-import { articleFileName } from './article-file-name';
+import { articleFileName,articleImageFileName,mailFileUrlName } from './article-file-name';
 import { Row } from './shared';
 import {articleImages,supplierPublicationNotes,supplierArticleEmailHtml,supplierHoldEmailHtml,supplierCounter,supplierEmailSubject,israelMonth} from './supplier-mail-content';
 import {supplierIssueLinkText,supplierAnswerEmailHtml} from './supplier-issue-mail';
@@ -42,7 +42,7 @@ export async function mailFiles(job:Row):Promise<MailFile[]>{
   if(job.attach_images){const d=JSON.parse(a.data||'{}'),images=articleImages(a),fileRows=await mapIn('files','id',[...images.map(i=>i.id),d.document_id]);
    // Owner (22.11.2026): every image of the article travels as its own file too, not only inside the Word file. Images
    // placed inside the text (the editor's pictures) were missing: only the main and secondary fields were attached.
-   for(const img of images){const s=await storedFile(fileRows.get(img.id),MAIL_FILE_MAX).catch(()=>null);if(s&&String(s.file.type).startsWith('image/'))files.push({filename:'image-'+img.n+'.'+(String(s.file.type).split('/')[1]||'jpg').replace('jpeg','jpg'),content_type:s.file.type,bytes:s.bytes,label:img.label,image:true});}
+   for(const img of images){const s=await storedFile(fileRows.get(img.id),MAIL_FILE_MAX).catch(()=>null);if(s&&String(s.file.type).startsWith('image/'))files.push({filename:articleImageFileName(a,img.n,(String(s.file.type).split('/')[1]||'jpg').replace('jpeg','jpg')),content_type:s.file.type,bytes:s.bytes,label:img.label,image:true});}
    // The page no longer shows the article, so the customer's original document travels with the email too.
    const doc=await storedFile(fileRows.get(String(d.document_id)),MAIL_FILE_MAX).catch(()=>null);if(doc)files.push({filename:'original-'+String(doc.file.name||'document').replace(/[^\w.\-֐-׿ ]/g,'_').slice(-80),content_type:doc.file.type||'application/octet-stream',bytes:doc.bytes,label:'המסמך המקורי של הכתבה'});
   }}}
@@ -90,7 +90,7 @@ export async function sendQueuedMail(id:string){const job=parse(await one('SELEC
   // Files: attached to the message and, in addition, each one gets a personal download link in the body.
   const files=await mailFiles(job);let links:MailFileLink[]=files.map(f=>({label:f.label,name:f.filename,size:f.bytes.length,url:''}));
   if(files.length){
-   if(origin){const token=await fileToken(id,job);links=links.map((l,i)=>({...l,url:origin+'/api/mail-file/'+token+'/'+i+'/'+encodeURIComponent(l.name)}));payload.attachment_urls=links.map(l=>l.url);payload.attachment_names=links.map(l=>l.name);links.forEach((l,i)=>{payload['attachment_'+(i+1)+'_url']=l.url;payload['attachment_'+(i+1)+'_name']=l.name;});}
+   if(origin){const token=await fileToken(id,job);links=links.map((l,i)=>({...l,url:origin+'/api/mail-file/'+token+'/'+i+'/'+mailFileUrlName(l.name)}));payload.attachment_urls=links.map(l=>l.url);payload.attachment_names=links.map(l=>l.name);links.forEach((l,i)=>{payload['attachment_'+(i+1)+'_url']=l.url;payload['attachment_'+(i+1)+'_name']=l.name;});}
    // Owner (22.11.2026): attach what fits, in order (the Word file first, then the images), instead of all or nothing;
    // a file that does not fit keeps its download link and the message says so.
    const limit=c.provider==='resend'?RESEND_INLINE_LIMIT:INLINE_FILES_LIMIT;let used=0;

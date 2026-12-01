@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {articleFileName,articleFileAscii,articleDocxDisposition} from '../lib/article-file-name.ts';
+import {articleFileName,articleFileAscii,articleDocxDisposition,articleImageFileName,mailFileUrlName} from '../lib/article-file-name.ts';
 // Owner 01.12.2026: article Word files get a unique, readable, safe name instead of "article.docx".
 const id='3f9a1c2b-7d4e-4a11-9c0d-1234567890ab';
 assert.equal(articleFileName({id,title:'איך לבחור מזרן אורתופדי'}),'כתבה 3F9A1C - איך לבחור מזרן אורתופדי.docx');
@@ -13,4 +13,9 @@ const cd=articleDocxDisposition({id,title:'כותרת (חדשה)'});
 assert.match(cd,/^attachment; filename="article-3F9A1C\.docx"; filename\*=UTF-8''/);
 assert.equal(decodeURIComponent(cd.split("''")[1]),'כתבה 3F9A1C - כותרת (חדשה).docx');
 assert.ok(!/[^\x20-\x7e]/.test(cd));
+assert.equal(articleImageFileName({id},1,'jpg'),'כתבה 3F9A1C - תמונה 1.jpg');
+assert.equal(articleImageFileName({id},3,'webp'),'כתבה 3F9A1C - תמונה 3.webp');
+assert.equal(mailFileUrlName('כתבה 3F9A1C - איך לבחור מזרן.docx'),'3F9A1C.docx');
+assert.equal(mailFileUrlName('כתבה 3F9A1C - תמונה 2.jpg'),'3F9A1C-2.jpg');
+assert.equal(mailFileUrlName('סיכום.pdf'),'file.pdf');
 console.log('article-file-name ok');

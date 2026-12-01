@@ -1,7 +1,8 @@
 import type {Row} from './shared';
 import {displayPublicationDay} from './publication-date';
-import {mailAttachedHtml,richLine,type MailFileLink} from './mail-template';
+import {mailAttachedHtml,mailFileNameHtml,richLine,type MailFileLink} from './mail-template';
 import {supplierIssueLinkHtml} from './supplier-issue-mail';
+import {articleImageFilePrefix} from './article-file-name';
 import {mailPage,mailHeading,mailDetails,mailNote,mailSection,mailNumbered,mailButton,mailParagraph,mailRaw,navy,muted as muted2,copy as muted,blue,soft,softLine,F} from './mail-design';
 
 // Publication instructions belong in the message, never in the article attachment.
@@ -36,7 +37,7 @@ export function articleImages(article:Row):ArticleImage[] {
 // Owner (22.11.2026): per image, in the order of the attachments: "קרדיט לתמונה מס׳ 1:" + the credit, and under it the
 // exact name of the attached file, so the supplier can match them. An image too big to attach says it is in the Word file.
 export function supplierImageCredits(article:Row,attachments:MailFileLink[]=[]){
-    return articleImages(article).map(img=>{const file=attachments.find(f=>f.name.startsWith('image-'+img.n+'.'));
+    return articleImages(article).map(img=>{const file=attachments.find(f=>f.name.startsWith(articleImageFilePrefix(article,img.n)+'.')||f.name.startsWith('image-'+img.n+'.'));
         return {...img,file:file?.name||'',attached:!!file&&file.attached!==false,url:file?.url||''};});
 }
 const creditFileText=(c:ReturnType<typeof supplierImageCredits>[number])=>c.attached?'קובץ: '+c.file:c.file?'הקובץ '+c.file+' גדול מדי לצירוף: התמונה נמצאת בקובץ ה-Word'+(c.url?' ואפשר להוריד אותה כאן: '+c.url:''):'התמונה נמצאת בקובץ ה-Word';
@@ -70,7 +71,7 @@ const esc=(v:unknown)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 export function supplierArticleEmailHtml(article:Row,websiteName:string,websiteUrl:string,counterLabel:string,link:string,origin:string,attachments:MailFileLink[],update=false){
     const ink=navy,faint=muted2;
     const credits=supplierImageCredits(article,attachments);
-    const fileLine=(c:typeof credits[number])=>c.attached?`קובץ: <span dir="ltr" style="unicode-bidi:isolate;font-weight:700;color:${ink}">${esc(c.file)}</span>`:c.file?`<span dir="ltr" style="unicode-bidi:isolate">${esc(c.file)}</span> גדול מדי לצירוף, התמונה נמצאת בקובץ ה-Word${c.url?` · <a href="${esc(c.url)}" style="color:${blue};text-decoration:none;font-weight:700">הורדה</a>`:''}`:'התמונה נמצאת בקובץ ה-Word';
+    const fileLine=(c:typeof credits[number])=>c.attached?`קובץ: <span dir="auto" style="unicode-bidi:isolate;font-weight:700;color:${ink}">${mailFileNameHtml(c.file)}</span>`:c.file?`<span dir="auto" style="unicode-bidi:isolate">${mailFileNameHtml(c.file)}</span> גדול מדי לצירוף, התמונה נמצאת בקובץ ה-Word${c.url?` · <a href="${esc(c.url)}" style="color:${blue};text-decoration:none;font-weight:700">הורדה</a>`:''}`:'התמונה נמצאת בקובץ ה-Word';
     // Owner (24.11.2026, "יותר מסודר בעין"): per image a small block: the image's name, the credit on its own line, then a short
     // link to the source page (no long address) and the attached file name.
     const sourceLink=(u:string)=>`<a href="${esc(u)}" style="color:${blue};text-decoration:none;font-weight:700">לעמוד התמונה</a>`;
