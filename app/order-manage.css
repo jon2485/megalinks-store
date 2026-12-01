@@ -78,7 +78,8 @@ html:not([data-admin-theme=light]) .orders-sky .approved-order-management .aom-d
 .approved-order-management .aom-items .approved-management-row .finance-item-actions{grid-row:3!important;grid-column:1/-1!important;justify-content:flex-end;align-self:center}
 /* owner 30.11.2026: the site address keeps one line: it gets the whole first row, status and price share the second */
 .approved-order-management .aom-items .approved-management-row>.finance-managed-site{grid-column:1/-1!important;grid-row:1!important;min-width:0}
-.approved-order-management .aom-items .approved-management-row .approved-order-url{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+/* Owner 01.12.2026: the site address always shows in full (no "…"); a very long one breaks onto a second line. */
+.approved-order-management .aom-items .approved-management-row .approved-order-url{display:inline-block;max-width:100%;overflow:visible;white-space:normal;overflow-wrap:anywhere;vertical-align:bottom}
 .approved-order-management .aom-items .approved-management-row>.approved-publication{grid-column:1!important;grid-row:2!important;justify-self:start;align-self:center}
 .approved-order-management .aom-items .approved-management-row>strong{grid-column:2!important;grid-row:2!important;align-self:center}
 }
@@ -106,4 +107,16 @@ html:not([data-admin-theme=light]) .orders-sky .approved-order-management .aom-d
 .approved-order-management .aom-doc small{font-size:13.5px!important;font-weight:600!important;color:#3a4e66!important}
 .approved-order-management .aom-history li{font-size:15px!important;font-weight:650!important}
 .approved-order-management .aom-history small{font-size:13px!important;font-weight:600!important;color:#3a4e66!important}
+}
+/* Owner 01.12.2026: on a computer the items card is narrow next to the side column, which cut the site address with
+   "…" (or broke it mid-word). Up to 1500px wide each item takes two lines: the full address and the article link
+   across the whole row, then status, price and cancel. */
+@media(min-width:768px) and (max-width:1500px){
+.approved-order-management .aom-items>.approved-management-head{display:none!important}
+.approved-order-management .aom-items .approved-management-row{grid-template-columns:minmax(0,1fr) auto auto!important;row-gap:6px!important}
+.approved-order-management .aom-items .approved-management-row>.finance-managed-site{grid-column:1/-1!important;grid-row:1!important;min-width:0}
+.approved-order-management .aom-items .approved-management-row .approved-order-url{display:inline-block;max-width:100%;overflow:visible;white-space:normal;overflow-wrap:anywhere}
+.approved-order-management .aom-items .approved-management-row>.approved-publication{grid-column:1!important;grid-row:2!important;justify-self:start}
+.approved-order-management .aom-items .approved-management-row>strong{grid-column:2!important;grid-row:2!important}
+.approved-order-management .aom-items .approved-management-row>.finance-item-actions{grid-column:3!important;grid-row:2!important;justify-self:end}
 }

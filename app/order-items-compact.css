@@ -5,8 +5,11 @@
 .sv2-orders .om-panel .om-article{display:flex;min-width:0;max-width:100%;overflow:hidden}
 .sv2-orders .om-panel .om-article span{display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sv2-orders .om-panel .om-item-date{position:absolute;top:3px;left:0;white-space:nowrap}
-.sv2-orders .om-panel .om-item-site>.om-url{max-width:calc(100% - 118px)}
-.sv2-orders .om-panel .om-url a{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Owner 01.12.2026: the site address is the most important detail and always shows in full. It never gets "…";
+   a very long address breaks onto a second line instead. Room for the "נוסף" date is kept only when there is one. */
+.sv2-orders .om-panel .om-item-site>.om-url{max-width:100%}
+.sv2-orders .om-panel .om-item-site:has(.om-item-date)>.om-url{max-width:calc(100% - 118px)}
+.sv2-orders .om-panel .om-url a{overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere}
 .sv2-orders .om-panel .om-item{padding-top:9px;padding-bottom:9px;min-height:0}
 /* Phone sheet: the date stays hidden there (orders-apex.css); the title gets its "…" instead of being cut. */
 .om-sheet .om-panel .om-item-site{position:static}
@@ -14,3 +17,14 @@
 .om-sheet .om-panel .om-url a{white-space:normal}
 .om-sheet .om-panel .om-article{display:flex;min-width:0;max-width:100%;overflow:hidden}
 .om-sheet .om-panel .om-article span{display:block;min-width:0}
+/* Owner 01.12.2026: on a laptop the items column is too narrow for the address next to the status, amount and
+   cancel button, so each item takes two lines: the address and article title across the full width, then status,
+   amount and cancel. Wide screens keep the single line. */
+@media (min-width:761px) and (max-width:1500px){
+ .sv2-orders .om-panel .om-item{grid-template-columns:auto minmax(0,1fr) auto;row-gap:6px}
+ .sv2-orders .om-panel .om-item>.om-item-site{grid-column:1/-1}
+ .sv2-orders .om-panel .om-item>.om-pill{justify-self:start}
+ .sv2-orders .om-panel .om-item>strong{justify-self:end}
+ .sv2-orders .om-panel .om-items-head{grid-template-columns:1fr}
+ .sv2-orders .om-panel .om-items-head>span:not(:first-child){display:none}
+}
