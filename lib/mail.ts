@@ -2,6 +2,7 @@ import { env } from 'cloudflare:workers';
 import {emailList} from './catalog-fields';
 import { one, all, stmt, now, connection, externalFetch, parse, ApiError, mapIn } from './server';
 import { articleDocx } from './delivery-docx';
+import { articleFileName } from './article-file-name';
 import { Row } from './shared';
 import {articleImages,supplierPublicationNotes,supplierArticleEmailHtml,supplierHoldEmailHtml,supplierCounter,supplierEmailSubject,israelMonth} from './supplier-mail-content';
 import {supplierIssueLinkText,supplierAnswerEmailHtml} from './supplier-issue-mail';
@@ -37,7 +38,7 @@ export async function mailFiles(job:Row):Promise<MailFile[]>{
   // Staging 22.11.2026: one image Word cannot show (WEBP, HEIC, a damaged or missing file) failed the whole supplier
   // e-mail. Now the Word file goes without that image (a short note in its place) and the image travels as its own file.
   const skipped:string[]=[],docx=await articleDocx(a,{lenient:true,skipped});
-  files.length=0;files.push({filename:'article.docx',content_type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',bytes:docx,label:skipped.length?'קובץ Word של הכתבה (חלק מהתמונות מצורפות רק כקבצים נפרדים)':'קובץ Word של הכתבה, עם התמונות והקרדיטים'});
+  files.length=0;files.push({filename:articleFileName(a),content_type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',bytes:docx,label:skipped.length?'קובץ Word של הכתבה (חלק מהתמונות מצורפות רק כקבצים נפרדים)':'קובץ Word של הכתבה, עם התמונות והקרדיטים'});
   if(job.attach_images){const d=JSON.parse(a.data||'{}'),images=articleImages(a),fileRows=await mapIn('files','id',[...images.map(i=>i.id),d.document_id]);
    // Owner (22.11.2026): every image of the article travels as its own file too, not only inside the Word file. Images
    // placed inside the text (the editor's pictures) were missing: only the main and secondary fields were attached.

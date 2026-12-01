@@ -42,6 +42,9 @@ try{
  // The new dispatch's own e-mail gets its own links, and they work.
  const fresh=tok();await job('email:supplier:art-1',fresh);assert.equal(await file(fresh),200,'the new e-mail link works');
  assert.equal(await file(other),200,'another article is not affected');
+ // Owner 01.12.2026: the Word file downloads under its own name (code + headline), even from an older link that ends in /article.docx.
+ {const r=await mf.dispatchFetch('https://postflow.test/api/mail-file/'+other+'/0/article.docx');await r.arrayBuffer();const cd=r.headers.get('content-disposition')||'';
+  assert.equal(decodeURIComponent(cd.split("UTF-8''")[1]||''),'כתבה ART2 - Other.docx',cd);}
  const revoked=await db.prepare("SELECT COUNT(*) AS n FROM jobs WHERE json_extract(data,'$.files_revoked') IS NOT NULL AND json_extract(data,'$.file_token') IS NULL").first();
  assert.equal(revoked.n,3,'every earlier e-mail of the article lost its token');
  console.log('mail-file-recall: ok (links closed on recall stay closed after the article is sent and published again; new links work)');
