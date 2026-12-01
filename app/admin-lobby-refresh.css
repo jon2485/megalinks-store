@@ -1,0 +1,31 @@
+/* Lobby refresh, owner approved 01.12.2026 (mockup /mnt/project-files/admin-review/01-lobby/v2-marked).
+   Four text sizes (20 section / 16 item / 14 secondary / 28 numbers), tinted icon squares, soft shadows, calmer headline. */
+/* titles of sections: one size */
+.lb1 .lb-sh h2,.lb1 .lb-ch h3{font-size:20px!important;font-weight:700!important}
+/* item titles: one size, bold */
+.lb1 .lb-gh h3,.lb1 .lb-txt>b,.lb1 .lb-t .lb-lab,.lb1 .lb-f a>span>b,.lb1 .lb-sc a,.lb1 .lb-calm-head{font-size:16px!important;font-weight:700!important}
+/* secondary text: one size, regular */
+.lb1 .lb-sh p,.lb1 .lb-gh span,.lb1 .lb-txt small,.lb1 .lb-txt small bdi,.lb1 .lb-t .lb-sub,.lb1 .lb-t .lb-sub bdi,.lb1 .lb-calm-head small,.lb1 .lb-quiet a,.lb1 .lb-hint span,.lb1 .lb-ch small,.lb1 .lb-k .lb-lab,.lb1 .lb-k .lb-note,.lb1 .lb-k .lb-note span,.lb1 .lb-week>p,.lb1 .lb-f a>span>small,.lb1 .lb-when,.lb1 .lb-link,.lb1 .lb-more{font-size:14px!important}
+/* numbers: one size */
+.lb1 .lb-num,.lb1 .lb-t .lb-big,.lb1 .lb-jump button>b{font-size:28px!important}
+.lb1 .lb-k:not(.is-hero) .lb-v:not(.is-text){font-size:24px!important}
+.lb1 .lb-k .lb-v.is-text,.lb1 .lb-f .lb-e b{font-size:16px!important}
+.lb1 .lb-k.is-hero .lb-v,.lb1 .lb-k.is-hero .lb-v bdi{font-size:34px!important}
+/* --- nicer to the eye --- */
+/* 1. softer depth on every card */
+.lb1 .lb-t,.lb1 .lb-q,.lb1 .lb-card,.lb1 .lb-jump button{box-shadow:0 0 0 1px rgba(15,23,42,.06),0 6px 20px rgba(15,23,42,.05)!important}
+/* 2. tinted icon squares on the follow-up tiles */
+.lb1 .lb-t{padding:16px 18px!important;gap:6px 10px!important}
+.lb1 .lb-t .lb-lab{gap:10px!important}
+.lb1 .lb-t .lb-lab svg{box-sizing:content-box;width:18px;height:18px;padding:8px;border-radius:11px;background:var(--blue-bg);color:var(--blue-ink)!important;flex:none}
+.lb1 .lb-t.is-warn .lb-lab svg{background:#fff1e3;color:var(--org-ink)!important}
+.lb1 .lb-t .lb-big{margin-top:4px}
+/* 3. shortcuts: white buttons with tinted icon squares */
+.lb1 .lb-sc a{background:#fff!important;box-shadow:0 0 0 1px rgba(15,23,42,.08);justify-content:flex-start!important;padding:0 10px!important;gap:10px!important;min-height:54px!important}
+.lb1 .lb-sc a:hover{box-shadow:0 0 0 1px rgba(0,113,227,.4)}
+.lb1 .lb-sc svg{box-sizing:content-box;width:18px;height:18px;padding:7px;border-radius:10px;background:var(--blue-bg)}
+/* 4. calmer headline */
+.lb1 .lb-say p>b,.lb1 .lb-say p>span{font-size:38px!important}
+.lb1 .lb-t .lb-lab,.lb1 .lb-sc a{white-space:nowrap}
+.lb1 .lb-sc a{font-size:15px!important}
+@media (max-width:760px){.lb1 .lb-t{padding:10px 14px!important;gap:4px 10px!important}.lb1 .lb-t .lb-lab svg{padding:6px}}

@@ -9,6 +9,7 @@ import type {Ctx} from './workspace';
 import {useAdminAttention} from './admin-attention';
 import {openCancelFocus} from './cancel-focus';
 import './admin-lobby-v1.css';
+import './admin-lobby-refresh.css';
 
 // Lobby v1, approved 10.11.2026 (docs/mockups/lobby-v1.html).
 // One row per kind of work with one button, follow-up tiles, quiet queues as chips, business numbers at the side.
@@ -107,7 +108,7 @@ function UnappliedReview({ctx,close}:{ctx:Ctx;close:()=>void}){
 export default function AdminUpdateFeed({ctx}:{ctx:Ctx}){
  const [saved,setSaved]=useState(()=>({...initial,...adminViewState('updates',initial)})),[draft,setDraft]=useState(saved.q);
  const [busy,setBusy]=useState(''),[done,setDone]=useState<string[]>([]),[rowError,setRowError]=useState<{id:string;message:string}|null>(null),[opening,setOpening]=useState(''),[flash,setFlash]=useState(''),[refreshed,setRefreshed]=useState(false),[moreBusy,setMoreBusy]=useState('');
- const [stamp,setStamp]=useState({day:'',time:''}),[expanded,setExpanded]=useState<Record<string,boolean>>({}),[calm,setCalm]=useState<boolean|null>(null),[foundAll,setFoundAll]=useState(false);
+ const [stamp,setStamp]=useState({day:'',time:''}),[expanded,setExpanded]=useState<Record<string,boolean>>({}),[calm,setCalm]=useState<boolean|null>(false),[foundAll,setFoundAll]=useState(false);
  const input=useRef<HTMLInputElement>(null),root=useRef<HTMLElement>(null),lock=useRef(false),restore=useRef(saved.scroll),latest=useRef(saved),refreshing=useRef(false),timers=useRef<ReturnType<typeof setTimeout>[]>([]);
  const isOpen=saved.state==='open';
  const taskParams=new URLSearchParams({view:'tasks',q:saved.q,...Object.fromEntries(Object.entries(saved.limits).map(([k,v])=>['limit_'+k,String(v)]))});
@@ -136,7 +137,8 @@ export default function AdminUpdateFeed({ctx}:{ctx:Ctx}){
  function jump(id:string){setFlash(id);later(()=>setFlash(f=>f===id?'':f),1200);const el=document.getElementById('lb-g-'+id);el?.scrollIntoView({behavior:still()?'auto':'smooth',block:'start'});el?.querySelector<HTMLElement>('h3')?.focus({preventScroll:true});}
  function more(id:string,all:number,shown:number,step=10){setMoreBusy(id);commit({limits:{...saved.limits,[id]:Math.min(all,shown+step)}});}
  function less(id:string){const rest={...saved.limits};delete rest[id];commit({limits:rest});}
- function toggleCalm(){setCalm(c=>c===null?!window.matchMedia('(min-width:761px)').matches:!c);}
+ // Owner 01.12.2026: "שקט כרגע" starts folded on a computer too (one line instead of every empty queue).
+ function toggleCalm(){setCalm(c=>!c);}
  async function undo(historyId:string){try{await api('admin/control-center/updates/reopen','POST',{history_id:historyId});toast.success('ההתראה הוחזרה לטיפול');ctx.refresh();}catch(e){toast.error((e as Error).message||'לא ניתן להחזיר לטיפול. אפשר לעשות זאת מ"טופלו".');}}
  async function mark(row:Row,reopen=false){
   const key=row.history_id||row.id;if(lock.current)return;lock.current=true;setBusy(key);setRowError(null);
