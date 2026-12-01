@@ -10,6 +10,7 @@ import {useAdminAttention} from './admin-attention';
 import {openCancelFocus} from './cancel-focus';
 import './admin-lobby-v1.css';
 import './admin-lobby-refresh.css';
+import {AdminTodayCard} from './admin-today-card';
 
 // Lobby v1, approved 10.11.2026 (docs/mockups/lobby-v1.html).
 // One row per kind of work with one button, follow-up tiles, quiet queues as chips, business numbers at the side.
@@ -233,6 +234,7 @@ export default function AdminUpdateFeed({ctx}:{ctx:Ctx}){
   <div className="lb-cols">
    <div className="lb-main">
     {isOpen?<>
+     <AdminTodayCard ctx={ctx}/>
      <div className="lb-sh"><h2>דורש טיפול</h2><p>מהדחוף לפחות דחוף</p><button type="button" className="lb-link" onClick={()=>commit({state:'handled'})}><History size={16} aria-hidden="true"/>טופלו ({handledCount})</button></div>
      {!data?(state.error?<div className="lb-empty"><TriangleAlert size={22} aria-hidden="true"/><div><b>לא ניתן לטעון את המשימות</b><small>אפשר לנסות שוב בכפתור הרענון.</small></div></div>:<div aria-busy="true" role="status" aria-label="טוען את המשימות"><div className="lb-skel"/><div className="lb-skel"/><div className="lb-skel"/></div>)
       :toHandle===0?<div className="lb-empty"><CheckCircle2 size={26} aria-hidden="true"/><div><b>{saved.q?'אין משימות פתוחות שתואמות לחיפוש':'אין כרגע משימות שמחכות לך'}</b><small>{saved.q?'אפשר לנקות את החיפוש כדי לראות את כל המשימות.':'ביטולים, כסף לאישור, כתבות ופניות יופיעו כאן ברגע שיגיעו.'}</small></div></div>

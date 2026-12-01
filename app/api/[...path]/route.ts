@@ -49,6 +49,7 @@ import {assertAgency,agencyCustomers,agencyCustomer,saveAgencyCustomer,agencyCus
 import {marketingStatus,setMarketing,marketingList,marketingCsv,marketingRemove} from '@/lib/marketing-consent';
 import {requireUnusedReference} from '@/lib/payment-reference';
 import {adminControlCenter,reviewPriceChange} from '@/lib/admin-control-center';
+import {adminToday,addReminder,finishReminder,deleteReminder} from '@/lib/admin-today';
 import {adminPulse} from '@/lib/admin-pulse';
 import {adminUpdates,handleAdminUpdate,reopenAdminUpdate} from '@/lib/admin-updates';
 import {israelDate} from '@/lib/admin-order-buckets';
@@ -335,7 +336,7 @@ async function handle(r: Request,access:ResponseAccess) {
     // Google sign-in: called only by the gateway over loopback, with the automation key (lib/google-account.ts).
     if(p[0]==='auth'&&p[1]==='google'&&['resolve','accept'].includes(p[2])&&method==='POST'){const key=String((env as any).POSTFLOW_AUTOMATION_KEY||'');assert(key&&matchingSignature(r.headers.get('authorization')||'','Bearer '+key),'נדרשת הרשאת שירות',403);const b=await json(r);return response(p[2]==='resolve'?await resolveGoogle(b):await acceptGoogle(b));}
     if(p[0]==='maintenance'&&p[1]==='month-close'&&method==='POST'){const key=String((env as any).POSTFLOW_AUTOMATION_KEY||'');assert(key&&matchingSignature(r.headers.get('authorization')||'','Bearer '+key),'נדרשת הרשאת שירות',403);const b=await json(r);return response(await closeMonth(b.month,new URL(r.url).origin));}
-    if(p[0]==='maintenance'&&p[1]==='scheduled-articles'&&method==='POST'){const key=String((env as any).POSTFLOW_AUTOMATION_KEY||'');assert(key&&matchingSignature(r.headers.get('authorization')||'','Bearer '+key),'נדרשת הרשאת שירות',403);const origin=new URL(r.url).origin;waitUntil(scheduledSheetsPull().catch(()=>{}));const exchanges=await syncExchanges(origin).catch(()=>null);const daily=await sendDailySummary(origin).catch(()=>({}));waitUntil(autoAiDrafts(origin).catch(()=>{}));waitUntil(siteAi().then(ai=>runSiteProfiles(ai,{limit:12})).catch(()=>{}));waitUntil(quoteReminders(origin).catch(()=>{}));waitUntil(autoSupplierReminders().catch(()=>{}));return response({...daily,...await releaseScheduledApprovals(origin),...await dispatchScheduledArticles(origin),exchanges});}
+    if(p[0]==='maintenance'&&p[1]==='scheduled-articles'&&method==='POST'){const key=String((env as any).POSTFLOW_AUTOMATION_KEY||'');assert(key&&matchingSignature(r.headers.get('authorization')||'','Bearer '+key),'נדרשת הרשאת שירות',403);const origin=new URL(r.url).origin;waitUntil(scheduledSheetsPull().catch(()=>{}));const exchanges=await syncExchanges(origin).catch(()=>null);const daily=await sendDailySummary(origin).catch(()=>({}));waitUntil(autoAiDrafts(origin).catch(()=>{}));waitUntil(siteAi().then(ai=>runSiteProfiles(ai,{limit:12})).catch(()=>{}));waitUntil(quoteReminders(origin).catch(()=>{}));waitUntil(autoSupplierReminders().catch(()=>{}));waitUntil(adminToday(()=>siteAi().catch(()=>null)).catch(()=>{}));return response({...daily,...await releaseScheduledApprovals(origin),...await dispatchScheduledArticles(origin),exchanges});}
     if(p[0]==='export'){const res=await stagingExport(r,p);if(res)return res;}
     if(p[0]==='selling'&&p[1]==='logo'&&p[2]&&method==='GET')return sellerLogo(p[2]);
     if(p[0]==='maintenance'&&p[1]==='seller-months'&&method==='POST'){const key=String((env as any).POSTFLOW_AUTOMATION_KEY||'');assert(key&&matchingSignature(r.headers.get('authorization')||'','Bearer '+key),'נדרשת הרשאת שירות',403);const origin=new URL(r.url).origin;return response({...(await closeSellerMonths(origin)),manual:await closeManualSupplierMonths(origin)});}
@@ -1304,6 +1305,14 @@ if (p[0] === 'cart') {
         }
 
         if(p[1]==='unapplied-payments'){if(method==='GET'&&!p[2])return response(await adminUnappliedPayments());assert(method==='POST'&&p[2]==='handle'&&!p[3],'פעולה לא נתמכת',405);return response(await handleUnappliedPayment(u,await json(r)));}
+        // "מה חשוב היום" card in the lobby (owner 01.12.2026). No AI connection: the card shows the same facts without Claude.
+        if(p[1]==='today'){const maybeAi=()=>siteAi().catch(()=>null);
+            if(method==='GET'&&p.length===2)return response(await adminToday(maybeAi));
+            if(method==='POST'&&p[2]==='refresh'&&p.length===3)return response(await adminToday(maybeAi,true));
+            if(method==='POST'&&p[2]==='reminders'&&p.length===3)return response(await addReminder(await json(r),await maybeAi()));
+            if(method==='POST'&&p[2]==='reminders'&&p[3]&&(p[4]==='done'||p[4]==='undo')&&p.length===5)return response(await finishReminder(decodeURIComponent(p[3]),p[4]==='undo'));
+            if(method==='DELETE'&&p[2]==='reminders'&&p[3]&&p.length===4)return response(await deleteReminder(decodeURIComponent(p[3])));
+            throw new ApiError(404,'כתובת לא נמצאה');}
         if(p[1]==='control-center'){if(p[2]==='updates'&&method==='POST'){assert(p.length===3||(p.length===4&&p[3]==='reopen'),'כתובת לא נמצאה',404);const body=await json(r);return response(p[3]==='reopen'?await reopenAdminUpdate(u,body):await handleAdminUpdate(u,body));}if(method==='POST'&&p[2]==='prices'&&p[3])return response(await reviewPriceChange(p[3],u));assert(method==='GET','פעולה לא נתמכת',405);if(p[2]==='updates')return response(await adminUpdates(query));if(p[2]==='pulse')return response(await adminPulse());if(p[2]==='search')return response(await adminLobbySearch(query.get('q')||''));if(p[2]==='prices')return response({prices:(await all("SELECT a.*,w.name AS website_name,w.url AS website_url FROM activity a LEFT JOIN websites w ON w.id=a.resource WHERE json_type(a.data,'$.before_price') IS NOT NULL AND COALESCE(json_extract(a.data,'$.after_price'),json_extract(a.data,'$.price'))<>json_extract(a.data,'$.before_price') AND NOT EXISTS(SELECT 1 FROM records r WHERE r.id='price-reviewed:'||a.id) ORDER BY a.created DESC")).map(parse)});return response(await adminControlCenter());}
         if(p[1]==='sheets')return response(await sheetsGoogleAdmin(r,p,u,json)??await sheetsAdmin(r,p,u,json));
         if (p[1] === 'users') {
