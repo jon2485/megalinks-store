@@ -1,6 +1,7 @@
 'use client';
 import './cart-checkout-refresh.css';
 import './checkout-consents.css';
+import './checkout-payment-refresh.css';
 import {MARKETING_WORDING} from '@/lib/marketing-wording';
 import EditorialAddon from './cart-editorial-addon';
 // A PR article from the PR page (/pr): the interview and writing come with it, so the writing add-on is replaced by a summary.
