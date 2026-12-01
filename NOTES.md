@@ -2851,3 +2851,10 @@ Owner: "הגיע אבל לא מיושר לעברית. והתמונה עצמה ל
 - `lib/supplier-article-request.ts` issueForSupplier: a dismissed answer with recalled_at is no longer shown on the next delivery.
 - Test: `tests/supplier-issue-recall.mjs` (Miniflare, needs `npm run build`, 9 checks). Fails without the fix. supplier-article-request, article-reopen and supplier-privacy still pass.
 - Not done: finding 8 (pending manual link review revived the same way) is a separate fix, waiting for the owner.
+
+## 01.12.2026: security fix 8 of the audit: a pending manual link review came back after recall and re-dispatch (owner: "לפרצה הבאה")
+- Why: audit finding 8 (lib/supplier-link-review.ts:stale:pending-review-revived-after-recall-redispatch). A supplier link waiting for the manual check was not closed by the generic recall (sent -> revisions), and re-dispatch does not stamp supplier_updated_at, so after the article was sent again the old link showed as pending for the new delivery (supplier page, admin screen, queue, hidden from the late alert) and approving it published the new version with the pre-recall URL, closed the new link and mailed the customer.
+- `app/api/[...path]/route.ts` (recall batch): a pending review becomes 'recalled', a pending or rejected one gets recalled_at.
+- `lib/supplier-link-review.ts` linkReviewForSupplier: a rejection with recalled_at is no longer shown on the next delivery.
+- Test: `tests/link-review-recall.mjs` (Miniflare, needs `npm run build`, 9 checks). Fails without the fix. supplier-link-check, supplier-issue-recall, supplier-article-request, article-reopen still pass.
+- This was the last confirmed audit finding (8/8 fixed). The needs-validation leads in NEEDS-VALIDATION.md are still open and need owner facts.

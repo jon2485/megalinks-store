@@ -40,7 +40,8 @@ export async function saveLinkReview(a:Row,url:string,check:Row,by:Row,via:'toke
 export async function linkReviewForSupplier(a:Row){
  const r=await stored(a.id);if(!r||stale(r,a))return null;
  if(r.status==='pending')return {status:'pending',url:r.url,at:r.submitted_at};
- if(r.status==='rejected')return {status:'rejected',url:r.url,note:r.decision_note||'',at:r.handled_at};
+ // A rejection given on a delivery that was later pulled back is not shown on the next one (security audit 01.12.2026).
+ if(r.status==='rejected'&&!r.recalled_at)return {status:'rejected',url:r.url,note:r.decision_note||'',at:r.handled_at};
  return null;
 }
 /** The waiting link for the admin's article screen, or null. */
