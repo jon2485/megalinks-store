@@ -108,11 +108,11 @@ html body .pv7-month [data-slot=select-item][data-state=checked] :is(.pv7-mi,.pv
 
 /* Toasts: a white card with a colored status icon, above the phone action bar */
 html body [data-sonner-toaster] [data-sonner-toast][data-styled=true]{gap:12px;padding:12px 14px!important;border:0!important;border-radius:18px!important;background:#fff!important;color:var(--v7-ink)!important;box-shadow:0 0 0 1px #0b285012,0 18px 40px -14px #0b285059!important;font:700 15px/1.4 Heebo,Arial,sans-serif!important}
-html body [data-sonner-toaster] [data-sonner-toast] [data-icon]{display:grid;place-items:center;width:34px;height:34px;margin:0!important;border-radius:50%;background:var(--v7-blue-tint);color:var(--v7-blue)}
+html body [data-sonner-toaster] [data-sonner-toast] [data-icon]{display:grid;place-items:center;place-content:center;width:34px;height:34px;margin:0!important;border-radius:50%;background:var(--v7-blue-tint);color:var(--v7-blue)}
 html body [data-sonner-toaster] [data-sonner-toast][data-type=success] [data-icon]{background:var(--v7-green-tint);color:var(--v7-green)}
 html body [data-sonner-toaster] [data-sonner-toast][data-type=error] [data-icon]{background:#ffe9ee;color:#b42343}
 html body [data-sonner-toaster] [data-sonner-toast][data-type=warning] [data-icon]{background:#fff3e3;color:#a24d00}
-html body [data-sonner-toaster] [data-sonner-toast] [data-icon] svg{width:18px;height:18px}
+html body [data-sonner-toaster] [data-sonner-toast] [data-icon] svg{width:18px;height:18px;margin:0!important}
 html body [data-sonner-toaster] [data-sonner-toast] [data-description]{font:500 13px Heebo,Arial,sans-serif!important;color:var(--v7-muted)!important}
 @media(max-width:600px){html body [data-sonner-toaster][data-y-position=bottom]{bottom:calc(92px + env(safe-area-inset-bottom))!important}}
 
