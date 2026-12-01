@@ -58,3 +58,12 @@ html body .cart-checkout-refresh .checkout-action-bar .purchase-primary:disabled
  html body .cart-checkout-refresh .purchase-bank-details{padding:0 16px}
  html body .cart-checkout-refresh .purchase-bank-details+label.field{padding:14px 16px 18px}
 }
+/* Owner 01.12.2026: account balance - what is left, what is missing, and how to complete it */
+html body .cart-checkout-refresh .purchase-credits-balance{font-size:15.5px;font-weight:700;color:#0b1b2f}
+html body .cart-checkout-refresh .purchase-credits-balance bdi{color:#1467cf}
+html body .cart-checkout-refresh .purchase-credits-guidance[data-short=true] .purchase-credits-balance bdi:last-child{color:#c2410c}
+html body .cart-checkout-refresh .purchase-credits-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+html body .cart-checkout-refresh .purchase-credits-choice{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:8px 14px;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 1px #c9d8ea;font-size:15px;font-weight:700;color:#0a5fc2;cursor:pointer;transition:box-shadow .2s,background-color .2s}
+html body .cart-checkout-refresh .purchase-credits-choice[aria-pressed=true]{background:#1467cf;color:#fff;box-shadow:0 8px 18px -10px #1467cfb3}
+html body .cart-checkout-refresh .purchase-credits-choice[aria-pressed=false]:hover{box-shadow:inset 0 0 0 1.5px #1467cf}
+@media(max-width:600px){html body .cart-checkout-refresh .purchase-credits-actions{grid-template-columns:1fr}}
