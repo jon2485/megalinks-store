@@ -919,7 +919,10 @@ if (p[0] === 'cart') {
             assert(result.meta.changes, 'הכתבה עודכנה במקביל', 409);
             // Pulled back from the supplier: stop the supplier link, free the stock slot and keep the old mail for the log,
             // so approving again sends a fresh delivery instead of reusing the finished one.
-            if(a.status==='sent'&&next==='revisions'){const recalled=now();await db().batch([...releaseSlotStatements(a.id,u.id,'הכתבה הוחזרה לתיקון'),stmt("UPDATE jobs SET status='requested',updated=? WHERE id=?",recalled,'publication:'+a.id),stmt("UPDATE jobs SET id=id||':recalled:'||?,updated=? WHERE id=?",recalled,recalled,'email:supplier:'+a.id)]);}
+            if(a.status==='sent'&&next==='revisions'){const recalled=now();await db().batch([...releaseSlotStatements(a.id,u.id,'הכתבה הוחזרה לתיקון'),stmt("UPDATE jobs SET status='requested',updated=? WHERE id=?",recalled,'publication:'+a.id),stmt("UPDATE jobs SET id=id||':recalled:'||?,data=json_set(json_remove(data,'$.file_token'),'$.files_revoked',?),updated=? WHERE id=?",recalled,recalled,recalled,'email:supplier:'+a.id),
+              // Security audit 01.12.2026: the download links of every earlier e-mail of this article close for good (a later
+              // dispatch, maybe to another supplier, gets its own links), including the "updated version" follow-ups.
+              stmt("UPDATE jobs SET data=json_set(json_remove(data,'$.file_token'),'$.files_revoked',?),updated=? WHERE kind='email' AND json_extract(data,'$.attach_article')=? AND json_extract(data,'$.file_token') IS NOT NULL",recalled,recalled,a.id)]);}
             // Published by the manager: close the supplier side the same way a supplier report does.
             if(next==='published')await db().batch([stmt("UPDATE jobs SET status='completed',updated=? WHERE id=? AND status IN ('requested','blocked','failed','succeeded')",now(),'publication:'+a.id),stmt("UPDATE tokens SET used=1 WHERE kind='supplier' AND resource=?",a.id)]);
             if(next==='admin_review'||next==='revisions'||next==='published')await articleMail({...a,version:a.version+1,published_url:url},next==='admin_review'?'submitted':next==='revisions'?'revisions':'published',new URL(r.url).origin,maxText(b.note,3000));

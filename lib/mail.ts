@@ -57,6 +57,9 @@ export async function mailFileByToken(token:string,index:number):Promise<MailFil
  if(!/^[0-9a-f]{48}$/.test(token)||!Number.isInteger(index)||index<0||index>=MAIL_FILES_MAX)return null;
  const job=parse(await one("SELECT * FROM jobs WHERE kind='email' AND json_extract(data,'$.file_token')=?",token));
  if(!job||!(Date.parse(job.created)>Date.now()-MAIL_FILE_DAYS*86400000))return null;
+ // Security audit 01.12.2026: an e-mail whose article was pulled back keeps its links closed, even after the article is
+ // sent again (older rows recalled before this fix still carry a token, hence the id check).
+ if(job.files_revoked||String(job.id).includes(':recalled:'))return null;
  // An article that was pulled back from the supplier closes its files as well.
  if(job.attach_article){const a=await one('SELECT status FROM articles WHERE id=?',job.attach_article);if(!a||!['sent','published'].includes(a.status))return null;}
  return (await mailFiles(job))[index]||null;
