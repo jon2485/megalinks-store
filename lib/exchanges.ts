@@ -5,7 +5,7 @@
 // default (₪50, a setting) is counted. A choice made after the source order's month ended leaves that month as it was
 // and books the difference in the month of the choice. The supplier never sees prices or costs.
 // Balances start at 0: only publications from the day the feature started count (setting exchange_started_at).
-import {all,one,stmt,db,now,uid,assert,setting,saveSetting,audit,websitesById,admin} from './server';
+import {all,one,stmt,db,now,uid,assert,setting,saveSetting,audit,websitesById,admin,ApiError} from './server';
 import {queueMail} from './mail';
 import type {Row} from './shared';
 
@@ -45,10 +45,12 @@ export async function syncExchanges(origin=''){
   FROM exchanges x JOIN articles t ON t.id=x.target_article_id WHERE x.status IN ('taken','debt') AND t.status='cancelled'`);
  const ops:any[]=fresh.map(r=>stmt('UPDATE exchanges SET source_month=? WHERE id=?',israelMonth(String(r.paid_at)),r.id));
  for(const x of reverted){
-  if(x.status==='debt'){ops.push(stmt("UPDATE exchanges SET status='void',target_order_id=NULL,target_article_id=NULL,updated=? WHERE id=?",stamp,x.id));continue;}
+  // Security audit 01.12.2026: every change applies only to the state that was read, so a request running at the same
+  // moment (a take, another sync) is never overwritten.
+  if(x.status==='debt'){ops.push(stmt("UPDATE exchanges SET status='void',target_order_id=NULL,target_article_id=NULL,updated=? WHERE id=? AND status='debt' AND target_article_id=?",stamp,x.id,x.target_article_id));continue;}
   const closed=!!x.source_month&&x.source_month<month,effective=Number(x.booked_cents)+Number(x.adj);
-  ops.push(stmt("UPDATE exchanges SET status='open',target_order_id=NULL,target_article_id=NULL,target_website_id=NULL,chosen_at=NULL,site_cost_cents=NULL,booked_cents=?,updated=? WHERE id=?",closed?x.booked_cents:def,stamp,x.id));
-  if(closed&&effective!==def)ops.push(stmt('INSERT INTO exchange_adjustments(id,exchange_id,month,amount_cents,reason,created) VALUES (?,?,?,?,?,?)',uid(),x.id,month,def-effective,'revert',stamp));
+  ops.push(stmt("UPDATE exchanges SET status='open',target_order_id=NULL,target_article_id=NULL,target_website_id=NULL,chosen_at=NULL,site_cost_cents=NULL,booked_cents=?,updated=? WHERE id=? AND status='taken' AND target_article_id=?",closed?x.booked_cents:def,stamp,x.id,x.target_article_id));
+  if(closed&&effective!==def)ops.push(stmt("INSERT INTO exchange_adjustments(id,exchange_id,month,amount_cents,reason,created) SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM exchanges WHERE id=? AND status='open' AND updated=?)",uid(),x.id,month,def-effective,'revert',stamp,x.id,stamp));
  }
  if(ops.length)await db().batch(ops);
  // A debt is covered by the supplier's next open exchange: the order taken in return moves to it.
@@ -56,8 +58,11 @@ export async function syncExchanges(origin=''){
  const bySupplier=new Map<string,{open:Row[];debt:Row[]}>();for(const x of pending){const g=bySupplier.get(x.supplier_id)||{open:[],debt:[]};(x.status==='open'?g.open:g.debt).push(x);bySupplier.set(x.supplier_id,g);}
  const moves:any[]=[];
  for(const g of bySupplier.values())for(let i=0;i<Math.min(g.open.length,g.debt.length);i++){const d=g.debt[i],o=g.open[i];
-  moves.push(stmt("UPDATE exchanges SET status='void',target_order_id=NULL,target_article_id=NULL,note='הכתבה בוטלה; ההחלפה עברה לפרסום הבא',updated=? WHERE id=?",stamp,d.id),
-   stmt("UPDATE exchanges SET status='taken',target_order_id=?,target_article_id=?,target_website_id=?,chosen_at=?,site_cost_cents=?,booked_cents=?,updated=? WHERE id=? AND status='open'",d.target_order_id,d.target_article_id,d.target_website_id,d.chosen_at,d.site_cost_cents,d.site_cost_cents??o.booked_cents,stamp,o.id));}
+  // One transaction. The debt is voided first (its target columns are UNIQUE), and only while it is still this debt and
+  // the open exchange is still open; the move then happens only if that void landed. A take that claimed the open
+  // exchange in the meantime leaves both untouched, so the debt stays a debt.
+  moves.push(stmt("UPDATE exchanges SET status='void',target_order_id=NULL,target_article_id=NULL,note='הכתבה בוטלה; ההחלפה עברה לפרסום הבא',updated=? WHERE id=? AND status='debt' AND target_order_id IS ? AND EXISTS(SELECT 1 FROM exchanges o WHERE o.id=? AND o.status='open')",stamp,d.id,d.target_order_id,o.id),
+   stmt("UPDATE exchanges SET status='taken',target_order_id=?,target_article_id=?,target_website_id=?,chosen_at=?,site_cost_cents=?,booked_cents=?,updated=? WHERE id=? AND status='open' AND EXISTS(SELECT 1 FROM exchanges d WHERE d.id=? AND d.status='void' AND d.target_order_id IS NULL AND d.updated=?)",d.target_order_id,d.target_article_id,d.target_website_id,d.chosen_at,d.site_cost_cents,d.site_cost_cents??o.booked_cents,stamp,o.id,d.id,stamp));}
  if(moves.length)await db().batch(moves);
  // Tell each supplier with an account that a new exchange is waiting (one mail per exchange).
  const created=await all(`SELECT x.id,u.id AS user_id,u.email,r.data AS supplier_data FROM exchanges x JOIN seller_profiles p ON p.supplier_id=x.supplier_id JOIN users u ON u.id=p.user_id
@@ -98,7 +103,7 @@ export async function takeExchange(user:Row,b:Row,makeOrder:(q:Row,b:Row)=>Promi
  const stamp=now();
  const claim=await stmt(`UPDATE exchanges SET status='claiming',claim=?,updated=? WHERE id=(SELECT id FROM exchanges WHERE supplier_id=? AND status='open' ORDER BY earned_at,id LIMIT 1) AND status='open'`,request,stamp,supplierId).run();
  assert(claim.meta.changes,'אין לכם כרגע החלפה פנויה לבחירה',409);
- const x=(await one("SELECT * FROM exchanges WHERE claim=? AND status='claiming'",request))!;
+ const x=await one("SELECT * FROM exchanges WHERE claim=? AND status='claiming'",request);assert(x,'ההחלפה השתנתה בינתיים. נסו שוב.',409);
  let order:Row;
  try{
   const vatPercent=Number(await setting('vat',18)),version=(await one('SELECT version FROM pricing_state WHERE id=1'))?.version;
@@ -107,11 +112,17 @@ export async function takeExchange(user:Row,b:Row,makeOrder:(q:Row,b:Row)=>Promi
  }catch(e){await stmt("UPDATE exchanges SET status='open',claim=NULL,updated=? WHERE id=? AND status='claiming'",now(),x.id).run();throw e;}
  const month=israelMonth(),closed=!!x.source_month&&x.source_month<month,cost=Number(site.cost_cents);
  const effective=Number(x.booked_cents)+Number((await one('SELECT COALESCE(SUM(amount_cents),0) AS s FROM exchange_adjustments WHERE exchange_id=?',x.id))?.s||0);
- await db().batch([
+ const final=await db().batch([
   stmt(`UPDATE exchanges SET status='taken',target_order_id=?,target_article_id=(SELECT id FROM articles WHERE order_id=? ORDER BY id LIMIT 1),target_website_id=?,chosen_at=?,site_cost_cents=?,booked_cents=?,claim=NULL,note=?,updated=? WHERE id=? AND status='claiming'`,
    order.id,order.id,site.id,stamp,cost,closed?x.booked_cents:cost,'request:'+request,stamp,x.id),
   ...(closed&&cost!==effective?[stmt('INSERT INTO exchange_adjustments(id,exchange_id,month,amount_cents,reason,created) VALUES (?,?,?,?,?,?)',uid(),x.id,month,cost-effective,'chosen_after_close',stamp)]:[]),
  ]);
+ // The free order stands only together with the exchange it used. If the exchange is no longer ours, the order is cancelled.
+ if(Number((final as any)?.[0]?.meta?.changes)!==1){
+  const at=now();await db().batch([stmt("UPDATE articles SET status='cancelled',updated=? WHERE order_id=?",at,order.id),stmt("UPDATE orders SET status='cancelled',updated=? WHERE id=?",at,order.id)]);
+  await audit(user,order.id,'הזמנה בהחלפה בוטלה: ההחלפה השתנתה בזמן הבחירה',{exchange_id:x.id});
+  throw new ApiError(409,'ההחלפה השתנתה בזמן הבחירה וההזמנה בוטלה. נסו שוב.');
+ }
  await audit(user,order.id,'הזמנה בהחלפה',{exchange_id:x.id,website_id:site.id});
  return {order_id:order.id,number:order.number};
 }
