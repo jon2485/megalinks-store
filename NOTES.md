@@ -2811,3 +2811,10 @@ Owner: "הגיע אבל לא מיושר לעברית. והתמונה עצמה ל
 - `app/api/[...path]/route.ts`: site-match claims the budget right before each AI call (a request refused before the AI does not count); photo search claims it only when the word is not cached (over the limit it falls back to the dictionary, no AI call).
 - Test: `tests/ai-budget-site-match.mjs` (needs `npm run build`): 30 allowed, 31st refused with 429 and no AI call, round:1 cannot reset it, per customer. Fails without the fix, passes with it. Existing site-match-refine and security-audit tests still pass.
 - Not done: server-side tracking of the refine round (the hourly limit already bounds it). Not committed or pushed yet, waiting for owner approval. Next findings: only after owner approval.
+
+## 01.12.2026: security fix 2 of the audit: one-time quote prices could be reused (owner: "הפרצה הבאה")
+- Why: audit finding 2 (lib/price-quotes.ts:acceptQuote:stale-snapshot-status-overwrite). An "accept" that read the quote before checkout closed it (or before the admin cancelled it) and wrote after, turned it back to 'accepted' and put the sites back in the cart at the quote price.
+- `lib/price-quotes.ts`: acceptQuote saves only if the quote's `updated` stamp is unchanged and its status is still sent/accepted; otherwise data=NULL aborts the whole batch (cart lines too) and the customer gets 409 "ההצעה השתנתה בינתיים". quotesOrdered closes only an 'accepted' quote; quoteLineRemoved declines only an 'accepted' one; admin cancel does not overwrite an 'ordered' quote (409).
+- Checked on Miniflare D1: numbered params ?1..?5 work and the NOT NULL failure rolls back the batch with message "NOT NULL constraint failed".
+- Test: `tests/price-quote-accept-race.mjs` (real module on node:sqlite, a gate holds the accept between read and write): late accept after checkout and after cancel -> 409, quote stays closed, no lines back in the cart; normal accept still works. Fails without the fix. `tests/price-quotes.mjs` still passes.
+- Not done (report's optional extra): moving the 'ordered' close into createOrder's batch. The guards above already stop the reuse.

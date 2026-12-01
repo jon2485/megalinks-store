@@ -139,8 +139,11 @@ async function acceptQuote(u:Row,q:Row,validBrief:Brief){
  const lines=[];for(const i of items){const w=parse(sites.get(i.website_id)!) as Row;// The same starting topic as the catalog's quick add; the customer fills the brief in the cart.
   const brief=await validBrief({topic:'כתבה עבור '+w.name,target_url:target},w,u);lines.push(stmt('INSERT INTO cart(id,user_id,website_id,quantity,data,created) VALUES (?,?,?,?,?,?)',uid(),u.id,i.website_id,1,JSON.stringify({...brief,quote_id:q.id}),now()));}
  // One batch: the quote's earlier lines go, the new ones come, the quote is marked approved.
+ // Security audit 01.12.2026: the quote is saved only if nobody changed it since it was read (checkout closed it, the admin
+ // cancelled it). Otherwise data becomes NULL, which the table refuses, so the whole batch (cart lines too) is undone.
  const data={...(q.data||{}),status:'accepted',accepted_at:now()};
- await db().batch([stmt("DELETE FROM cart WHERE user_id=? AND json_extract(data,'$.quote_id')=?",u.id,q.id),...lines,stmt('UPDATE records SET data=?,updated=? WHERE id=? AND kind=?',JSON.stringify(data),now(),q.id,KIND)]);
+ try{await db().batch([stmt("UPDATE records SET data=CASE WHEN updated=?4 AND json_extract(data,'$.status') IN ('sent','accepted') THEN ?1 ELSE NULL END,updated=?2 WHERE id=?3 AND kind=?5",JSON.stringify(data),now(),q.id,q.updated,KIND),stmt("DELETE FROM cart WHERE user_id=? AND json_extract(data,'$.quote_id')=?",u.id,q.id),...lines]);}
+ catch(e){if(/NOT NULL/i.test(String((e as Error)?.message||e)))throw new ApiError(409,'ההצעה השתנתה בינתיים. רעננו את העמוד ונסו שוב.');throw e;}
  return {ok:true,number:q.number,count:items.length};
 }
 
@@ -171,12 +174,12 @@ export async function applyQuotePrices<T extends Row>(u:Row,items:T[]):Promise<T
 export async function quoteLineRemoved(u:Row,line:Row){
  const id=String(JSON.parse(line.data||'{}').quote_id||'');if(!id)return;
  const q=parse(await one('SELECT * FROM records WHERE id=? AND kind=?',id,KIND)) as Row|null;
- await db().batch([stmt("UPDATE cart SET data=json_remove(data,'$.quote_id') WHERE user_id=? AND json_extract(data,'$.quote_id')=?",u.id,id),...(q&&quoteStatus(q)==='accepted'?[stmt('UPDATE records SET data=?,updated=? WHERE id=? AND kind=?',JSON.stringify({...(q.data||{}),status:'declined',declined_at:now()}),now(),id,KIND)]:[])]);
+ await db().batch([stmt("UPDATE cart SET data=json_remove(data,'$.quote_id') WHERE user_id=? AND json_extract(data,'$.quote_id')=?",u.id,id),...(q&&quoteStatus(q)==='accepted'?[stmt("UPDATE records SET data=?,updated=? WHERE id=? AND kind=? AND json_extract(data,'$.status')='accepted'",JSON.stringify({...(q.data||{}),status:'declined',declined_at:now()}),now(),id,KIND)]:[])]);
 }
 /** After an order: the quotes whose prices were used are closed. */
 export async function quotesOrdered(items:Row[],orderId:string){
  const ids=[...new Set(items.filter(i=>i.quote_applied&&i.quote_id).map(i=>String(i.quote_id)))];if(!ids.length)return;
- const quotes=await mapIn('records','id',ids,'kind=?',KIND); await db().batch([...quotes.values()].map(row=>{const q=parse(row) as Row;return stmt('UPDATE records SET data=?,updated=? WHERE id=? AND kind=?',JSON.stringify({...(q.data||{}),status:'ordered',order_id:orderId,ordered_at:now()}),now(),q.id,KIND);}));
+ const quotes=await mapIn('records','id',ids,'kind=?',KIND); await db().batch([...quotes.values()].map(row=>{const q=parse(row) as Row;return stmt("UPDATE records SET data=?,updated=? WHERE id=? AND kind=? AND json_extract(data,'$.status')='accepted'",JSON.stringify({...(q.data||{}),status:'ordered',order_id:orderId,ordered_at:now()}),now(),q.id,KIND);}));
 }
 
 // ---------- the e-mail (this is also the quote document) ----------
@@ -369,7 +372,11 @@ export async function priceQuoteRoutes(r:Request,p:string[],u:Row,json:(r:Reques
   if(p[3]==='send'&&method==='POST')return adminQuote(await sendQuote(u,q,origin));
   if(p[3]==='preview'&&method==='GET'){assert((q.items||[]).length,'אין אתרים בהצעה');const customer=await one('SELECT name FROM users WHERE id=?',q.user_id);const sites=await pricedFor(q.user_id,q.items.map((i:Item)=>i.website_id));const view=await customerQuote({...q,items:cleanItems(q.items,sites),expires:q.expires||new Date(Date.now()+days(q.days)*DAY).toISOString()});return {html:quoteMailHtml(view,customer?.name||'',origin,false)};}
   if(p[3]==='pdf'&&method==='GET'){const file=await quotePdfFile(q.id,origin);return new Response(file.bytes as unknown as BodyInit,{headers:{'Content-Type':'application/pdf','Content-Disposition':'attachment; filename="'+file.filename+'"','Cache-Control':'no-store'}});}
-  if(p[3]==='cancel'&&method==='POST'){assert(quoteStatus(q)!=='ordered','ההצעה כבר הוזמנה',409);await audit(u,'price_quote','cancel',{id:q.id});return adminQuote(await save(q,{status:'cancelled'}));}
+  if(p[3]==='cancel'&&method==='POST'){assert(quoteStatus(q)!=='ordered','ההצעה כבר הוזמנה',409);
+   // Only if it was not ordered in the meantime (checkout and cancel at the same moment).
+   const res:any=await stmt("UPDATE records SET data=?,updated=? WHERE id=? AND kind=? AND json_extract(data,'$.status')<>'ordered'",JSON.stringify({...(typeof q.data==='object'&&q.data?q.data:{}),status:'cancelled'}),now(),q.id,KIND).run();
+   assert(!res?.meta||res.meta.changes===1,'ההצעה כבר הוזמנה',409);
+   await audit(u,'price_quote','cancel',{id:q.id});return adminQuote({...q,status:'cancelled',data:{...(typeof q.data==='object'&&q.data?q.data:{}),status:'cancelled'}});}
   return null;
  }
  if(p[0]==='quotes'){
