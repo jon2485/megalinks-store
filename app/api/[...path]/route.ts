@@ -570,7 +570,7 @@ if (p[0] === 'pr' && p[1] === 'cart' && method === 'POST') {
         }
         await db().batch(statements); return response({ added: statements.length, interview_group: group }, 201);
     }
-if (p[0] === 'site-match' && method === 'POST') { const b = await json(r); return response(await recommendSites(u, b as any, await siteAi())); }
+if (p[0] === 'site-match' && method === 'POST') { const b = await json(r); const run = await siteAi(); return response(await recommendSites(u, b as any, async (prompt, cheap) => { await claimAiBudget(u, 'match'); return run(prompt, cheap); })); }
 if (p[0] === 'cart') {
         if (method === 'GET')
             // Owner 29.11.2026: the invoice name and ח.פ / ת.ז of the customer's last order fill the checkout form again.
@@ -1049,7 +1049,7 @@ if (p[0] === 'cart') {
         const raw = maxText(query.get('query'), 200).trim();
         assert(raw, 'יש להזין נושא לחיפוש');
         const ai = await connection('ai').catch(() => ({} as Row));
-        const english = query.get('exact') === '1' ? { query: raw.slice(0, 100), translated: false, via: 'none' } : await englishQuery(raw, ai.enabled && ai.secret ? async (prompt: string) => (await aiJson(ai, prompt)).raw : null);
+        const english = query.get('exact') === '1' ? { query: raw.slice(0, 100), translated: false, via: 'none' } : await englishQuery(raw, ai.enabled && ai.secret ? async (prompt: string) => { await claimAiBudget(u, 'image_translate'); return (await aiJson(ai, prompt)).raw; } : null);
         let photos: Row[] = [], source = pixOn ? 'pixabay' : 'pexels', pixabayError: unknown = null;
         if (pixOn) { try { photos = await pixabaySearchBroad(pix.secret, english.query); } catch (e) { pixabayError = e; } }
         if (!photos.length && pexOn) {

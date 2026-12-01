@@ -2804,3 +2804,10 @@ Owner: "הגיע אבל לא מיושר לעברית. והתמונה עצמה ל
 - Admin orders, expanded order (`app/order-items-compact.css`): no more "…" on the address; room for the "נוסף" date is kept only when the item has one; from 761 to 1500px each item is two lines (address + article across the row, then status, amount, cancel), and the column titles except "אתר וכתבה" are hidden there.
 - Order management page (`app/order-manage.css`): same two-line layout from 768 to 1500px (it broke the address mid-word before); no "…" on phones either.
 - Before/after: /mnt/project-files/admin-review/order-url-full/.
+
+## 01.12.2026: security fix 1 of the audit: AI budget for "site match" and photo search (owner asked to fix only the most severe finding)
+- Why: the security audit (/mnt/project-files/security-audit/REPORT.md, finding 1) showed POST /api/site-match and the Hebrew photo-search translation made paid AI calls with no per-customer limit, and the 5-change limit trusted the round number sent by the browser.
+- `lib/security.ts`: `claimAiBudget` has two new kinds, 'match' (30 an hour per customer) and 'image_translate' (30 an hour), admin stays at 100.
+- `app/api/[...path]/route.ts`: site-match claims the budget right before each AI call (a request refused before the AI does not count); photo search claims it only when the word is not cached (over the limit it falls back to the dictionary, no AI call).
+- Test: `tests/ai-budget-site-match.mjs` (needs `npm run build`): 30 allowed, 31st refused with 429 and no AI call, round:1 cannot reset it, per customer. Fails without the fix, passes with it. Existing site-match-refine and security-audit tests still pass.
+- Not done: server-side tracking of the refine round (the hourly limit already bounds it). Not committed or pushed yet, waiting for owner approval. Next findings: only after owner approval.
