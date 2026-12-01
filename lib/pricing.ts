@@ -7,7 +7,22 @@ export function pricedSite(w:Row,context:Awaited<ReturnType<typeof pricingContex
 export async function pricingVersion(){let row=await one('SELECT version FROM pricing_state WHERE id=1');if(!row){await pricingSetup();row=await one('SELECT version FROM pricing_state WHERE id=1');}return Number(row!.version);}
 export function pricingGuard(version:number){return stmt('UPDATE pricing_state SET version=CASE WHEN version=? THEN version+1 ELSE NULL END WHERE id=1',version);}
 export async function pricingCommit(user:Row,version:number,statements:any[],action:string,data:Row){assert(version===await pricingVersion(),'התמחור עודכן במקביל. רעננו לפני שמירה; הטיוטה נשמרה',409);try{await db().batch([pricingGuard(version),...statements,stmt('INSERT INTO activity(id,user_id,resource,action,data,created) VALUES (?,?,?,?,?,?)',uid(),user.id,'pricing',action,JSON.stringify(data),now())]);}catch(e){if(String(e).includes('pricing_state.version'))throw new ApiError(409,'התמחור עודכן במקביל. השמירה נעצרה ללא שינוי');throw e;}}
-export function warnPricing(warnings:string[],ack:any){const unique=[...new Set(warnings.filter(Boolean))];if(unique.length&&ack!==true){const e=new ApiError(422,'אזהרת תמחור ('+unique.length+' ממצאים): '+unique.slice(0,12).join('\n'));(e as any).warnings=unique;throw e;}}
+export function warnPricing(warnings:string[],ack:any,personal:Row[]=[]){const unique=[...new Set(warnings.filter(Boolean))];if(unique.length&&ack!==true){const e=new ApiError(422,'אזהרת תמחור ('+unique.length+' ממצאים): '+unique.slice(0,12).join('\n'));(e as any).warnings=unique;if(personal.length)(e as any).personal=personal;throw e;}}
+/** Owner 01.12.2026: when a site's cost goes up, the customers whose personal price is now below cost + 30 ₪.
+ *  One query for all the sites. `warnings` are plain lines for the existing dialog; `personal` feeds its "לקוחות" section. */
+export async function personalLosses(sites:{id:string;name:string;cost:any;before?:any}[]){
+ const list=sites.filter(x=>x.id&&x.cost!==undefined&&x.cost!==null&&Number.isFinite(Number(x.cost)));
+ if(!list.length)return {warnings:[] as string[],personal:[] as Row[]};
+ const rows=await all("SELECT o.owner_id,o.website_id,o.price,u.name,u.email FROM pricing_overrides o JOIN users u ON u.id=o.owner_id WHERE o.scope='user' AND o.website_id IN (SELECT value FROM json_each(?)) ORDER BY o.price",JSON.stringify(list.map(x=>x.id)));
+ const ils=(c:number)=>(c/100).toLocaleString('he-IL',{maximumFractionDigits:2});
+ const warnings:string[]=[],personal:Row[]=[];
+ for(const site of list){const cost=Number(site.cost),minimum=cost+3000;
+  const customers=rows.filter(r=>r.website_id===site.id&&Number(r.price)<minimum).map(r=>({user_id:r.owner_id,name:r.name||r.email,price:Number(r.price),loss:Math.max(0,cost-Number(r.price))}));
+  if(!customers.length)continue;
+  personal.push({website_id:site.id,website_name:site.name,cost,before_cost:site.before==null?null:Number(site.before),minimum,customers});
+  for(const c of customers)warnings.push(site.name+' / '+c.name+': המחיר האישי '+ils(c.price)+' ₪ נמוך מעלות + 30 ₪ (מינימום '+ils(minimum)+' ₪)');}
+ return {warnings,personal};
+}
 export async function catalogPricingMeta(){await pricingSetup();return {pricing_alert_count:Number((await one("SELECT COUNT(*) AS n FROM pricing_overrides o JOIN websites w ON w.id=o.website_id WHERE json_extract(w.data,'$.archived_at') IS NULL AND json_extract(w.data,'$.cost_cents') IS NOT NULL AND (o.checked_cost IS NULL OR json_extract(w.data,'$.cost_cents')>o.checked_cost)"))!.n),pricing_tiers:await all('SELECT * FROM pricing_tiers ORDER BY id'),pricing_overrides:await all("SELECT * FROM pricing_overrides WHERE scope='tier'"),pricing_version:await pricingVersion()};}
 export async function pricingRoutes(r:Request,p:string[],user:Row,json:(r:Request)=>Promise<Row>){
  if(p[0]!=='admin'||p[1]!=='pricing')return null;admin(user);await pricingSetup();

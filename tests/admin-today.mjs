@@ -10,10 +10,12 @@ const fakes={
   export class ApiError extends Error{constructor(status,message){super(message);this.status=status;}}
   export function assert(ok,message,status=400){if(!ok)throw new ApiError(status,message);}
   export const now=()=>new Date().toISOString();let n=0;export const uid=()=>'id'+(++n);
+  export const all=async()=>[];export const one=async()=>null;export const stmt=()=>({run:async()=>({meta:{changes:1}})});export const audit=async()=>{};
   export const setting=async(k,f)=>k in T.settings?JSON.parse(JSON.stringify(T.settings[k])):f;export const saveSetting=async(k,v)=>{T.settings[k]=JSON.parse(JSON.stringify(v));};`,
  './admin-control-center':`export const adminControlCenter=async()=>globalThis.__td.cc;`,
  './admin-updates':`export const adminUpdates=async()=>globalThis.__td.updates;`,
  './admin-pulse':`export const adminPulse=async()=>globalThis.__td.pulse;`,
+ './admin-anomalies':`export const anomalyView=async()=>null;`,
 };
 const out=await build({entryPoints:['lib/admin-today.ts'],bundle:true,platform:'node',format:'esm',write:false,plugins:[{name:'fakes',setup(b){b.onResolve({filter:/^\.\//},a=>fakes[a.path]?{path:a.path,namespace:'fake'}:null);b.onLoad({filter:/.*/,namespace:'fake'},a=>({contents:fakes[a.path],loader:'js'}));}}]});
 const m=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].text).toString('base64'));

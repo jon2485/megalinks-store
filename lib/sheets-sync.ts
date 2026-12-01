@@ -2,7 +2,7 @@ import {env} from 'cloudflare:workers';
 import {SHEET_ID,SHEET_TAB,planSheets,sheetCurrentValue} from './sheets-plan';
 import {admin,all,one,stmt,setting,saveSetting,hash,now,uid,assert,ApiError,audit} from './server';
 import {saveCatalogBatch} from './catalog-bulk';
-import {catalogPricingMeta} from './pricing';
+import {catalogPricingMeta,personalLosses} from './pricing';
 import {minimumWarning,customerPrice} from './pricing-rules';
 import type {Row} from './shared';
 import {baselineFromPlan,mergeSheetPlan,writebackPlan,roundtripRows} from './sheets-merge';
@@ -36,6 +36,9 @@ async function prepare(source:Row,resolutions:Row={}):Promise<Row>{const existin
   warnings.push(minimumWarning(op.name,price,cost));const sale=op.values.is_on_sale??(w&&sheetCurrentValue(w,'is_on_sale'));if(sale)warnings.push(minimumWarning(op.name+' מבצע',Math.round(Number(op.values.sale_price_ils??(w&&sheetCurrentValue(w,'sale_price_ils')))*100),cost));
   for(const t of meta.pricing_tiers){const fixed=meta.pricing_overrides.find(o=>o.owner_id===t.id&&o.website_id===op.id);warnings.push(minimumWarning(op.name+' / '+t.name,customerPrice({price},t,undefined,fixed?.price).price_cents,cost));}
  }
+ // Customers whose personal price falls below the new cost (owner 01.12.2026), in one query.
+ const costChanges=plan.operations.filter((op:Row)=>!op.create&&op.values.cost_ils!==undefined&&op.values.cost_ils!=='').map((op:Row)=>({id:op.id,name:op.name,cost:Math.round(Number(op.values.cost_ils)*100)}));
+ warnings.push(...(await personalLosses(costChanges)).warnings);
  return {...plan,existing,warnings:[...new Set(warnings.filter(Boolean))],pricing_version:meta.pricing_version};
 }
 function summary(plan:Row){return {conflicts:plan.conflicts?.slice(0,100)||[],conflict_count:plan.conflicts?.length||0,scanned:plan.scanned,additions:plan.additions,updates:plan.updates,unchanged:plan.unchanged,missing:plan.missing,missing_active:plan.missing_active||0,errors:plan.errors.slice(0,100),error_count:plan.errors.length,warnings:plan.warnings.slice(0,100),warning_count:plan.warnings.length,changes:plan.operations.slice(0,50).map((r:Row)=>({id:r.id,name:r.name,row:r.row,fields:Object.keys(r.values),create:r.create,old_price:plan.existing?.find((w:Row)=>w.id===r.id)?.price??null,new_price:r.values.price_ils===undefined?(plan.existing?.find((w:Row)=>w.id===r.id)?.price??null):Math.round(Number(r.values.price_ils)*100)})),pricing_version:plan.pricing_version};}

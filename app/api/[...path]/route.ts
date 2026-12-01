@@ -49,7 +49,8 @@ import {assertAgency,agencyCustomers,agencyCustomer,saveAgencyCustomer,agencyCus
 import {marketingStatus,setMarketing,marketingList,marketingCsv,marketingRemove} from '@/lib/marketing-consent';
 import {requireUnusedReference} from '@/lib/payment-reference';
 import {adminControlCenter,reviewPriceChange} from '@/lib/admin-control-center';
-import {adminToday,addReminder,finishReminder,deleteReminder} from '@/lib/admin-today';
+import {adminToday,addReminder,finishReminder,deleteReminder,approveLossHold} from '@/lib/admin-today';
+import {maybeRunAnomalyCheck,dismissAnomaly} from '@/lib/admin-anomalies';
 import {adminPulse} from '@/lib/admin-pulse';
 import {adminUpdates,handleAdminUpdate,reopenAdminUpdate} from '@/lib/admin-updates';
 import {israelDate} from '@/lib/admin-order-buckets';
@@ -75,7 +76,7 @@ import {saveLinkReview,linkReviewForSupplier,linkReviewForAdmin,approveLinkRevie
 import {articleGuard,financialGuard,orderGuard} from '@/lib/monthly-order';
 import {createOrder} from '@/lib/order-create';
 import {accountManagementRoutes} from '@/lib/account-management';
-import {pricingRoutes,pricingContext,pricedSite,catalogPricingMeta,warnPricing,pricingVersion,pricingGuard} from '@/lib/pricing';
+import {pricingRoutes,pricingContext,pricedSite,catalogPricingMeta,warnPricing,personalLosses,pricingVersion,pricingGuard} from '@/lib/pricing';
 import {minimumWarning,customerPrice} from '@/lib/pricing-rules';
 import {saveCatalogBatch} from '@/lib/catalog-bulk';
 import {financeRoutes,isTopUp} from '@/lib/finance';
@@ -85,7 +86,7 @@ import { writingRequestMail, articleMail, queueMail, mailFileByToken, paymentApp
 import { articleDocx } from '@/lib/delivery-docx';
 import { closeMonth } from '@/lib/monthly';
 import { sanitizeRichHtml, inlineImages, supplierContent } from '@/lib/rich-content';
-import { dispatchArticle,adminArticleExtras } from '@/lib/publication';
+import { dispatchArticle,adminArticleExtras,lossHeld } from '@/lib/publication';
 import { siteStock, addStockPackage, linkOrphanSites, releaseSlotStatements } from '@/lib/supplier-stock';
 import { addPoolStock } from '@/lib/supplier-pool';
 import { supplierBilling, supplierOrder, supplierPackage, sendOrderSummary, updatePackagePayment } from '@/lib/supplier-orders';
@@ -183,7 +184,7 @@ async function applyPaymentEvent(b: Row, r: Request) {
 }
 async function coupon(code: string, u: Row, subtotal: number) { if (!code)
     return null; const c = await one('SELECT * FROM coupons WHERE code=?', code.trim().toUpperCase()); assert(c && c.active, 'הקופון אינו זמין'); assert(!c.expires || new Date(c.expires).getTime() > Date.now(), 'תוקף הקופון הסתיים'); assert(!c.max_uses || c.uses < c.max_uses, 'הקופון נוצל במלואו'); assert(!c.user_email || c.user_email.toLowerCase() === u.email, 'הקופון אישי ללקוח אחר'); assert(subtotal >= c.min_total, 'סכום ההזמנה נמוך מהמינימום לקופון'); return c; }
-async function cartItems(u: Row) { const pricing=await pricingContext(u.id); const items = (await all('SELECT c.*,w.name,w.url,w.price,w.active,w.data AS website_data FROM cart c JOIN websites w ON c.website_id=w.id WHERE c.user_id=? ORDER BY c.created', u.id)).map(r => { const site = JSON.parse(r.website_data); const item = parse(r)!; const publicationPrice = pricedSite({...r,id:r.website_id,data:r.website_data},pricing,true).price_cents; const editorialPrice = item.content_type === PR_CONTENT_TYPE ? PR_INTERVIEW_CENTS : item.editorial ? Number(item.editorial_words || 400) * 15 : 0; delete item.website_data; return { ...item, dr: site.dr ?? null, ur: site.ur ?? null, website: { id: r.website_id, name: r.name, url: r.url, procurement_verified: !!site.procurement_verified }, logo_url: site.logo_url || '', regular_price: Number(r.price), sale_price: publicationPrice, publication_price: publicationPrice, editorial_price: editorialPrice, price: publicationPrice + editorialPrice, price_cents: publicationPrice + editorialPrice }; });
+async function cartItems(u: Row) { const pricing=await pricingContext(u.id); const items = (await all('SELECT c.*,w.name,w.url,w.price,w.active,w.data AS website_data FROM cart c JOIN websites w ON c.website_id=w.id WHERE c.user_id=? ORDER BY c.created', u.id)).map(r => { const site = JSON.parse(r.website_data); const item = parse(r)!; const priced = pricedSite({...r,id:r.website_id,data:r.website_data},pricing,true), publicationPrice = priced.price_cents; const editorialPrice = item.content_type === PR_CONTENT_TYPE ? PR_INTERVIEW_CENTS : item.editorial ? Number(item.editorial_words || 400) * 15 : 0; delete item.website_data; return { ...item, dr: site.dr ?? null, ur: site.ur ?? null, website: { id: r.website_id, name: r.name, url: r.url, procurement_verified: !!site.procurement_verified }, logo_url: site.logo_url || '', regular_price: Number(r.price), sale_price: publicationPrice, publication_price: publicationPrice, editorial_price: editorialPrice, price: publicationPrice + editorialPrice, price_cents: publicationPrice + editorialPrice, price_source: priced.price_source }; });
     const groups = new Map<string, Row[]>();
     for (const item of items) if (item.bundle_group) groups.set(item.bundle_group, [...(groups.get(item.bundle_group) || []), item]);
     // All the cart's bundles in one query, not one query per bundle group.
@@ -336,7 +337,7 @@ async function handle(r: Request,access:ResponseAccess) {
     // Google sign-in: called only by the gateway over loopback, with the automation key (lib/google-account.ts).
     if(p[0]==='auth'&&p[1]==='google'&&['resolve','accept'].includes(p[2])&&method==='POST'){const key=String((env as any).POSTFLOW_AUTOMATION_KEY||'');assert(key&&matchingSignature(r.headers.get('authorization')||'','Bearer '+key),'נדרשת הרשאת שירות',403);const b=await json(r);return response(p[2]==='resolve'?await resolveGoogle(b):await acceptGoogle(b));}
     if(p[0]==='maintenance'&&p[1]==='month-close'&&method==='POST'){const key=String((env as any).POSTFLOW_AUTOMATION_KEY||'');assert(key&&matchingSignature(r.headers.get('authorization')||'','Bearer '+key),'נדרשת הרשאת שירות',403);const b=await json(r);return response(await closeMonth(b.month,new URL(r.url).origin));}
-    if(p[0]==='maintenance'&&p[1]==='scheduled-articles'&&method==='POST'){const key=String((env as any).POSTFLOW_AUTOMATION_KEY||'');assert(key&&matchingSignature(r.headers.get('authorization')||'','Bearer '+key),'נדרשת הרשאת שירות',403);const origin=new URL(r.url).origin;waitUntil(scheduledSheetsPull().catch(()=>{}));const exchanges=await syncExchanges(origin).catch(()=>null);const daily=await sendDailySummary(origin).catch(()=>({}));waitUntil(autoAiDrafts(origin).catch(()=>{}));waitUntil(siteAi().then(ai=>runSiteProfiles(ai,{limit:12})).catch(()=>{}));waitUntil(quoteReminders(origin).catch(()=>{}));waitUntil(autoSupplierReminders().catch(()=>{}));waitUntil(adminToday(()=>siteAi().catch(()=>null)).catch(()=>{}));return response({...daily,...await releaseScheduledApprovals(origin),...await dispatchScheduledArticles(origin),exchanges});}
+    if(p[0]==='maintenance'&&p[1]==='scheduled-articles'&&method==='POST'){const key=String((env as any).POSTFLOW_AUTOMATION_KEY||'');assert(key&&matchingSignature(r.headers.get('authorization')||'','Bearer '+key),'נדרשת הרשאת שירות',403);const origin=new URL(r.url).origin;waitUntil(scheduledSheetsPull().catch(()=>{}));const exchanges=await syncExchanges(origin).catch(()=>null);const daily=await sendDailySummary(origin).catch(()=>({}));waitUntil(autoAiDrafts(origin).catch(()=>{}));waitUntil(siteAi().then(ai=>runSiteProfiles(ai,{limit:12})).catch(()=>{}));waitUntil(quoteReminders(origin).catch(()=>{}));waitUntil(autoSupplierReminders().catch(()=>{}));waitUntil(adminToday(()=>siteAi().catch(()=>null)).catch(()=>{}));waitUntil(maybeRunAnomalyCheck(()=>siteAi().catch(()=>null)).catch(()=>{}));return response({...daily,...await releaseScheduledApprovals(origin),...await dispatchScheduledArticles(origin),exchanges});}
     if(p[0]==='export'){const res=await stagingExport(r,p);if(res)return res;}
     if(p[0]==='selling'&&p[1]==='logo'&&p[2]&&method==='GET')return sellerLogo(p[2]);
     if(p[0]==='maintenance'&&p[1]==='seller-months'&&method==='POST'){const key=String((env as any).POSTFLOW_AUTOMATION_KEY||'');assert(key&&matchingSignature(r.headers.get('authorization')||'','Bearer '+key),'נדרשת הרשאת שירות',403);const origin=new URL(r.url).origin;return response({...(await closeSellerMonths(origin)),manual:await closeManualSupplierMonths(origin)});}
@@ -924,7 +925,7 @@ if (p[0] === 'cart') {
             return response({ ok: true,status:next,scheduled:statusData.scheduled||'',dispatch_at:statusData.dispatch_at||'' });
         }
         if(p[2]==='remind'&&method==='POST'){admin(u);assert(a.status==='sent','הכתבה אינה ממתינה לספק');const d=JSON.parse(a.data);const original=parse(await one("SELECT * FROM jobs WHERE id=? AND kind='email'",'email:supplier:'+a.id));assert(original,'לא נוצר מייל ספק',409);const result=await queueMail('reminder:'+a.id+':'+now().slice(0,10),a.user_id,{...original.data,subject:'תזכורת לפרסום: '+a.title});return response(result);}
-        if (p[2] === 'dispatch' && method === 'POST') { admin(u); assert(a.status==='approved' || a.status==='sent','הכתבה טרם אושרה'); return response(await dispatchArticle(a,u,new URL(r.url).origin)); }
+        if (p[2] === 'dispatch' && method === 'POST') { admin(u); assert(a.status==='approved' || a.status==='sent','הכתבה טרם אושרה'); assert(!lossHeld(a),'הכתבה נעצרה כי המחיר האישי נמוך מהעלות. אשרו אותה בלובי, ב"מה חשוב היום"',409); return response(await dispatchArticle(a,u,new URL(r.url).origin)); }
         if (p[2] === 'supplier-link' && method === 'POST') {
             admin(u);
             assert(dispatchDue(a),'הכתבה תישלח לספק ביום שנבחר, ב־7:00 בבוקר',409);
@@ -1312,6 +1313,8 @@ if (p[0] === 'cart') {
             if(method==='POST'&&p[2]==='reminders'&&p.length===3)return response(await addReminder(await json(r),await maybeAi()));
             if(method==='POST'&&p[2]==='reminders'&&p[3]&&(p[4]==='done'||p[4]==='undo')&&p.length===5)return response(await finishReminder(decodeURIComponent(p[3]),p[4]==='undo'));
             if(method==='DELETE'&&p[2]==='reminders'&&p[3]&&p.length===4)return response(await deleteReminder(decodeURIComponent(p[3])));
+            if(method==='POST'&&p[2]==='holds'&&p[3]&&p[4]==='approve'&&p.length===5)return response(await approveLossHold(decodeURIComponent(p[3]),u,(a:Row)=>dispatchArticle(a,u,new URL(r.url).origin)));
+            if(method==='POST'&&p[2]==='anomalies'&&p[3]&&(p[4]==='dismiss'||p[4]==='undo')&&p.length===5)return response({anomalies:await dismissAnomaly(decodeURIComponent(p[3]),p[4]==='undo')});
             throw new ApiError(404,'כתובת לא נמצאה');}
         if(p[1]==='control-center'){if(p[2]==='updates'&&method==='POST'){assert(p.length===3||(p.length===4&&p[3]==='reopen'),'כתובת לא נמצאה',404);const body=await json(r);return response(p[3]==='reopen'?await reopenAdminUpdate(u,body):await handleAdminUpdate(u,body));}if(method==='POST'&&p[2]==='prices'&&p[3])return response(await reviewPriceChange(p[3],u));assert(method==='GET','פעולה לא נתמכת',405);if(p[2]==='updates')return response(await adminUpdates(query));if(p[2]==='pulse')return response(await adminPulse());if(p[2]==='search')return response(await adminLobbySearch(query.get('q')||''));if(p[2]==='prices')return response({prices:(await all("SELECT a.*,w.name AS website_name,w.url AS website_url FROM activity a LEFT JOIN websites w ON w.id=a.resource WHERE json_type(a.data,'$.before_price') IS NOT NULL AND COALESCE(json_extract(a.data,'$.after_price'),json_extract(a.data,'$.price'))<>json_extract(a.data,'$.before_price') AND NOT EXISTS(SELECT 1 FROM records r WHERE r.id='price-reviewed:'||a.id) ORDER BY a.created DESC")).map(parse)});return response(await adminControlCenter());}
         if(p[1]==='sheets')return response(await sheetsGoogleAdmin(r,p,u,json)??await sheetsAdmin(r,p,u,json));
@@ -1357,7 +1360,7 @@ if (p[0] === 'cart') {
                 const sale = input.sale_price_ils === '' ? undefined : input.sale_price_ils !== undefined ? amount(input.sale_price_ils) : prior.sale_price_cents;
                 if (b.is_on_sale && sale !== undefined) assert(sale < price, 'מחיר המבצע חייב להיות נמוך מהמחיר הרגיל');
                 if (b.sale_ends) assert(Number.isFinite(Date.parse(b.sale_ends)), 'תאריך סיום המבצע אינו תקין');
-                if(!prev||price!==prev.price||cost!==prior.cost_cents||sale!==prior.sale_price_cents){const meta=await catalogPricingMeta();const warnings=[minimumWarning(b.name,price,cost),...(b.is_on_sale&&sale!=null?[minimumWarning(b.name+' מבצע',sale,cost)]:[])];for(const tier of meta.pricing_tiers){const fixed=meta.pricing_overrides.find(o=>o.owner_id===tier.id&&o.website_id===id);warnings.push(minimumWarning(b.name+' / '+tier.name,fixed?.price??Math.round(price*(10000-tier.discount_bps)/10000),cost));}warnPricing(warnings,input.acknowledge);}
+                if(!prev||price!==prev.price||cost!==prior.cost_cents||sale!==prior.sale_price_cents){const meta=await catalogPricingMeta();const warnings=[minimumWarning(b.name,price,cost),...(b.is_on_sale&&sale!=null?[minimumWarning(b.name+' מבצע',sale,cost)]:[])];for(const tier of meta.pricing_tiers){const fixed=meta.pricing_overrides.find(o=>o.owner_id===tier.id&&o.website_id===id);warnings.push(minimumWarning(b.name+' / '+tier.name,fixed?.price??Math.round(price*(10000-tier.discount_bps)/10000),cost));}const losses=prev&&cost!==prior.cost_cents?await personalLosses([{id,name:b.name,cost,before:prior.cost_cents}]):{warnings:[],personal:[]};warnPricing([...warnings,...losses.warnings],input.acknowledge,losses.personal);}
                 const supplierId = String(b.supplier_id || '');
                 const supplier = supplierId ? parse(await one('SELECT * FROM records WHERE id=? AND kind=?', supplierId, 'supplier')) : null;
                 assert(!supplierId || supplier, 'הספק לא נמצא', 404);
@@ -1608,7 +1611,7 @@ async function routeResult(r: Request,access:ResponseAccess) { try {
 catch (e) {
     if(e instanceof GeminiRequestError)return response({error:e.message},502);
     if (e instanceof ApiError)
-        return response({ error: e.message, warnings:(e as any).warnings }, e.status);
+        return response({ error: e.message, warnings:(e as any).warnings, personal:(e as any).personal }, e.status);
     const message = (e as Error).message || '';
     // Exception messages and paths can contain provider keys, SQL or supplier tokens.
     console.error('API failure', {code:'UNEXPECTED_SERVER_ERROR',method:r.method});

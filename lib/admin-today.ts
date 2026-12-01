@@ -4,7 +4,8 @@
 // from the facts, never from the model. With no AI connection, or when Claude fails, the card falls back to the
 // same facts in a fixed order. One summary per day (Israel date), cached in settings; "סיכום חדש" makes a new one.
 // "תזכורות שלך": free-text reminders ("תזכיר לי ביום חמישי לסגור את חודש נובמבר"); Claude reads the date.
-import {setting,saveSetting,now,uid,assert} from './server';
+import {setting,saveSetting,now,uid,assert,all,one,stmt,audit} from './server';
+import {anomalyView} from './admin-anomalies';
 import {adminControlCenter} from './admin-control-center';
 import {adminUpdates} from './admin-updates';
 import {adminPulse} from './admin-pulse';
@@ -90,10 +91,31 @@ function reminderView(list:Reminder[]){
  return {due:list.filter(r=>!r.done_at&&r.due<=d).sort((a,b)=>a.due.localeCompare(b.due)),
   upcoming:list.filter(r=>!r.done_at&&r.due>d).sort((a,b)=>a.due.localeCompare(b.due))};
 }
+// Orders stopped before the supplier because a personal price is below cost (owner 01.12.2026). Always live, never
+// part of the cached summary, and always first in the card.
+export async function lossHolds(){
+ const rows=await all(`SELECT a.id,a.order_id,a.status,a.data,o.number,u.name AS user_name,u.email AS user_email FROM articles a JOIN orders o ON o.id=a.order_id LEFT JOIN users u ON u.id=a.user_id
+  WHERE COALESCE(json_extract(a.data,'$.loss_hold'),0)=1 AND json_extract(a.data,'$.loss_hold_ok') IS NULL AND a.status<>'cancelled' AND o.status<>'cancelled' ORDER BY json_extract(a.data,'$.purchased_at') LIMIT 20`);
+ return rows.map(r=>{const d=JSON.parse(r.data||'{}'),cost=Number(d.loss_hold_cost||0),price=Number(d.loss_hold_price||0);
+  return {id:r.id,order_id:r.order_id,page:'admin-order/'+r.order_id,
+   text:`הזמנה **${r.number}** של ${r.user_name||r.user_email||'לקוח'} **נעצרה לפני שליחה לספק**: ${d.website_name||'האתר'} נמכר במחיר אישי **${money(price)}**, מתחת לעלות **${money(cost)}** (הפסד ${money(cost-price)}).`};});
+}
+export async function approveLossHold(articleId:string,u:Row,dispatch:(a:Row)=>Promise<unknown>){
+ const a=await one('SELECT * FROM articles WHERE id=?',articleId);assert(a,'הכתבה לא נמצאה',404);
+ const d=JSON.parse(a.data||'{}');assert(d.loss_hold&&!d.loss_hold_ok,'הכתבה כבר אושרה',409);
+ const stamp=now(),changed=await stmt("UPDATE articles SET data=json_set(data,'$.loss_hold_ok',?,'$.loss_hold_by',?),version=version+1,updated=? WHERE id=? AND version=?",stamp,u.id,stamp,a.id,a.version).run();
+ assert(changed.meta.changes,'הכתבה השתנתה בינתיים. רעננו ונסו שוב',409);
+ await audit(u,a.order_id,'אושרה שליחה לספק במחיר מתחת לעלות',{article_id:a.id,cost:d.loss_hold_cost,price:d.loss_hold_price});
+ // Already approved for publishing and due now: send it to the supplier right away. Otherwise it goes on as usual.
+ let sent=false;
+ if(a.status==='approved'&&(!d.dispatch_at||String(d.dispatch_at)<=stamp)){try{const fresh=await one('SELECT * FROM articles WHERE id=?',a.id);await dispatch({...fresh!,...JSON.parse(fresh!.data||'{}'),data:JSON.parse(fresh!.data||'{}')});sent=true;}catch{/* stays approved; the usual "delivery failed" queue shows it */}}
+ return {sent,holds:await lossHolds()};
+}
 export async function adminToday(ai:()=>Promise<AiRun|null>,refresh=false){
  const cached=await setting(BRIEF_KEY,null);
  const brief=!refresh&&cached?.date===today()?cached:await buildTodayBrief(await ai());
- return {brief,reminders:reminderView(await reminders()),today:today()};
+ const [holds,anomalies,list]=await Promise.all([lossHolds().catch(()=>[]),anomalyView().catch(()=>null),reminders()]);
+ return {brief,holds,anomalies,reminders:reminderView(list),today:today()};
 }
 
 const weekday=(iso:string)=>['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'][new Date(iso+'T12:00:00Z').getUTCDay()];

@@ -13,10 +13,14 @@ import {supplierFollowUp} from './article-reopen';
 export function supplierSequenceLabel(sequence:number,total:number|null){return total===null?`כתבה מספר ${sequence}`:`כתבה ${sequence} מתוך ${total}`;}
 // Allocate a number, consume capacity and create the portal/email jobs in one
 // transaction. The article is the idempotency key; reminders never allocate.
+/** An article bought at a personal price below cost, not yet approved by the owner. */
+export function lossHeld(article:Row){const d=typeof article?.data==='string'?JSON.parse(article.data||'{}'):(article?.data||{});return !!(article?.loss_hold||d.loss_hold)&&!(article?.loss_hold_ok||d.loss_hold_ok);}
 export async function dispatchArticle(article:Row,actor:Row,origin:string){
  assert(dispatchDue(article),'הכתבה תישלח לספק ביום שנבחר, ב־7:00 בבוקר',409);
  assert(!article.cancel_pending&&!article.publication_refunded&&article.status!=='cancelled','הכתבה בביטול ואינה זמינה לפרסום',409);
  await assertNoCancelRequest(article.order_id,article.id);
+ // Owner 01.12.2026: a personal price below cost waits for the owner's approval in the lobby ("מה חשוב היום") before it reaches the supplier.
+ if(lossHeld(article))return {status:'loss_hold',article_id:article.id};
  const held=await resumeHeldArticle(article,actor);if(held)return held;
  const id='publication:'+article.id;
  let job=await one('SELECT * FROM jobs WHERE id=?',id);
