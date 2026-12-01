@@ -790,7 +790,6 @@ a,button{-webkit-tap-highlight-color:transparent}
 .bar nav a:active{background:#ffffff38}
 /* press feedback for touch, where hover does not exist */
 .post:active{transform:scale(.985)}
-.qa__q:active{background:#E3EAF8}
 .svc__go:active,.ft a:active{opacity:.65}
 .fab__wa:focus-visible,.fab__a11y:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 6px #031E4D}
 .dark .btn:focus-visible,.bar .btn:focus-visible{outline-color:#fff}
@@ -892,6 +891,13 @@ html.sc-ready body .iv [data-sc-cue]{transition:opacity .22s linear,transform .2
 .qa__a{transition:grid-template-rows .4s cubic-bezier(.3,.7,.2,1)}
 .qa__a p{transform:none;transition:opacity .3s ease}
 .qa.is-open .qa__a p{transition-delay:.04s}
+/* owner 01.12.2026: opening a question had a short blue flash on the question (the press colour) and felt jumpy.
+   No press colour now, the card, text colour and icon change together in one smooth motion. Keyboard focus ring stays. */
+.qa{transition:background-color .35s ease,box-shadow .4s cubic-bezier(.3,.7,.2,1)}
+.qa__q{-webkit-user-select:none;user-select:none;transition:color .3s ease}
+.qa__q i{transition:transform .4s cubic-bezier(.3,.7,.2,1),background-color .3s ease,color .3s ease}
+.qa__q:focus:not(:focus-visible){outline:none}
+@media (prefers-reduced-motion:reduce){.qa,.qa__q,.qa__q i,.qa__a,.qa__a p{transition:none}}
 .faq__more{margin-top:22px;border-radius:26px;padding:22px clamp(20px,3vw,32px);background:linear-gradient(120deg,#DDF7EA 0%,#E6F3FF 100%);display:flex;align-items:center;justify-content:space-between;gap:16px 24px;flex-wrap:wrap}
 .faq__more b{display:block;font:700 clamp(1.2rem,1rem + .7vw,1.55rem)/1.2 var(--sc-font-display)}
 .faq__more span{display:block;margin-top:4px;color:#2B3F62;font-size:1.08rem}
