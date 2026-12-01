@@ -1,0 +1,37 @@
+/* Bank-transfer orders waiting for payment (owner approved 01.12.2026): card in "העדכונים שלך", bar on other pages. */
+.ml-due-list{display:grid;gap:12px;margin:4px 0 22px}
+.ml-due{display:grid;grid-template-columns:56px minmax(0,1fr) auto;align-items:center;gap:18px;padding:22px 26px;border-radius:24px;background:linear-gradient(135deg,#fff8ec,#fff);box-shadow:0 0 0 1px #f5b14d55,0 16px 34px -26px #aa5a0055;font-family:Heebo,Arial,sans-serif;direction:rtl;text-align:right}
+.ml-due-ic{width:56px;height:56px;border-radius:18px;display:grid;place-items:center;color:#aa5a00;background:#fff1da;box-shadow:inset 0 0 0 1px #f5b14d66}
+.ml-due-pill{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;background:#fff1da;color:#aa5a00;font-size:12px;font-weight:800}
+.ml-due-pill i{width:6px;height:6px;border-radius:50%;background:currentColor}
+.ml-due h3{margin:6px 0 2px;font-size:20px!important;font-weight:800;color:#0b1b2f}
+.ml-due p{margin:0;font-size:15px;line-height:1.55;color:#4f5d6e}
+.ml-due p b{color:#0b1b2f;font-variant-numeric:tabular-nums}
+.ml-due .ml-due-error,.ml-due-cancel-box .ml-due-error{margin-top:6px;color:#b42318;font-size:14px;font-weight:600}
+.ml-due-actions{display:grid;grid-template-columns:auto auto;gap:8px 10px;align-items:center}
+.ml-due-actions:not(:has(.ml-due-2)){grid-template-columns:auto}
+.ml-due-1,.ml-due-2,.ml-due-danger{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:46px;padding:0 18px;border:0;border-radius:14px;font:700 15px Heebo,Arial,sans-serif;cursor:pointer;white-space:nowrap;transition:transform .12s ease-out,filter .2s,background-color .2s}
+.ml-due-1{color:#fff;background:linear-gradient(180deg,#006ef6,#1467cf);box-shadow:inset 0 1px 0 #ffffff59,0 10px 22px -12px #1673e6cc}
+.ml-due-2{color:#1467cf;background:#fff;box-shadow:inset 0 0 0 1.5px #1673e655}
+.ml-due-danger{color:#b42318;background:#fff;box-shadow:inset 0 0 0 1.5px #b4231840}
+:is(.ml-due-1,.ml-due-2,.ml-due-danger):disabled{opacity:.6;cursor:default}
+:is(.ml-due-1,.ml-due-2,.ml-due-danger):active{transform:scale(.97)}
+.ml-due-links{grid-column:1/-1;justify-self:center;display:flex;gap:8px;align-items:center;font-size:14px;color:#8a95a3}
+.ml-due-links button{padding:2px;border:0;background:none;font:700 14px Heebo,Arial,sans-serif;color:#4f5d6e;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.ml-due-links button.ml-due-cancel{font-weight:600;color:#8a95a3}
+.ml-due :is(button):focus-visible,.ml-due-bar button:focus-visible,.ml-due-cancel-box button:focus-visible{outline:3px solid #0079cb;outline-offset:2px}
+@media(hover:hover) and (pointer:fine){.ml-due-1:not(:disabled):hover{filter:brightness(1.05)}.ml-due-2:not(:disabled):hover{background:#eef5ff}.ml-due-danger:not(:disabled):hover{background:#fff4f3}.ml-due-links button:hover{color:#1467cf}}
+@media(max-width:760px){.ml-due{grid-template-columns:48px minmax(0,1fr);padding:18px 16px;gap:12px 14px}.ml-due-ic{width:48px;height:48px;border-radius:15px}.ml-due-actions{grid-column:1/-1;grid-template-columns:1fr 1fr}.ml-due h3{font-size:18px!important}.ml-due-1,.ml-due-2{padding:0 10px}}
+/* Cancel popup body: plain white, bold black words (owner 01.12.2026) */
+.ml-due-cancel-box{display:grid;gap:18px;font-family:Heebo,Arial,sans-serif;direction:rtl;text-align:right}
+.ml-due-cancel-text{margin:0;font-size:17px;line-height:1.55;font-weight:800;color:#0b1b2f}
+.ml-due-cancel-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ml-due-cancel-actions button{height:50px;font-size:16px}
+/* Other pages, after 24 hours */
+.ml-due-bar{display:flex;align-items:center;gap:14px;max-width:1320px;margin:14px auto 0;padding:12px 14px 12px 12px;border-radius:18px;background:#fff8ec;box-shadow:0 0 0 1px #f5b14d66,0 10px 24px -20px #aa5a0066;font-family:Heebo,Arial,sans-serif;direction:rtl;text-align:right}
+.ml-due-bar-ic{flex:none;width:40px;height:40px;border-radius:13px;display:grid;place-items:center;color:#aa5a00;background:#fff1da}
+.ml-due-bar-txt{flex:1;min-width:0}.ml-due-bar-txt b{display:block;font-size:15px;color:#0b1b2f}.ml-due-bar-txt small{display:block;font-size:13.5px;color:#4f5d6e}
+.ml-due-bar-go{flex:none;height:40px;padding:0 16px;border:0;border-radius:12px;font:700 14px Heebo,Arial,sans-serif;color:#fff;background:linear-gradient(180deg,#006ef6,#1467cf);cursor:pointer}
+.ml-due-bar-x{flex:none;width:36px;height:36px;border:0;border-radius:11px;display:grid;place-items:center;background:transparent;color:#6b7686;cursor:pointer}
+@media(hover:hover) and (pointer:fine){.ml-due-bar-x:hover{background:#fff1da}}
+@media(max-width:760px){.ml-due-bar{margin:10px 12px 0;flex-wrap:wrap;gap:10px}.ml-due-bar-txt{flex-basis:calc(100% - 100px)}.ml-due-bar-go{order:3;width:100%}.ml-due-bar-x{order:2}}

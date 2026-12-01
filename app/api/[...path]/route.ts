@@ -740,7 +740,13 @@ if (p[0] === 'cart') {
             return response({ ok: true });
         }
         // A customer only asks: the admin approves (the cancel below) or rejects the request.
-        if (p[2] === 'cancel' && method === 'POST' && u.role !== 'admin') return response(await requestOrderCancel(order, u, await json(r), new URL(r.url).origin));
+        // Owner 01.12.2026: the customer cancels an unpaid bank-transfer order at once ("ביטול ההזמנה" in העדכונים שלך).
+        // Only before any money: not paid, no transfer reported (checked below), nothing sent to a site, not a demo.
+        // Every other customer cancel stays a request for the admin.
+        const cancelBody = p[2] === 'cancel' && method === 'POST' ? await json(r) : null;
+        const selfCancel = !!cancelBody && u.role !== 'admin' && cancelBody.unpaid_self_cancel === true;
+        if (selfCancel) { assert(u.id === order.user_id, 'רק הלקוח של ההזמנה יכול לבטל אותה', 403); assert(isBankPayment(order) && !order.paid && order.status === 'pending' && !JSON.parse(order.data).demo && !JSON.parse(order.data).on_account, 'אפשר לבטל בעצמך רק הזמנה בהעברה בנקאית שעוד לא שולמה. לביטול אחר יש לשלוח בקשה.', 409); }
+        if (p[2] === 'cancel' && method === 'POST' && u.role !== 'admin' && !selfCancel) return response(await requestOrderCancel(order, u, cancelBody!, new URL(r.url).origin));
         if (p[2] === 'cancel-request' && p[3] === 'reject' && method === 'POST') return response(await rejectOrderCancel(order, u, await json(r), new URL(r.url).origin));
         if (p[2] === 'cancel' && method === 'POST') {
             const articles = await all(`SELECT a.*,${articleCustomerColumns},w.name AS website_name,w.url AS website_url,json_extract(o.data,'$.vat_percent') AS order_vat_percent FROM articles a LEFT JOIN websites w ON w.id=a.website_id JOIN orders o ON o.id=a.order_id ${articleCustomerJoins} WHERE a.order_id=?`, order.id);
@@ -751,7 +757,7 @@ if (p[0] === 'cart') {
             // so the report must be approved or rejected first (approved: the cancel then records the refund).
             const pendingReport = await one("SELECT id FROM records WHERE id=? AND json_extract(data,'$.status')='pending'", 'payment-report:' + order.id);
             assert(!pendingReport, u.role === 'admin' ? 'קיים דיווח תשלום ממתין להזמנה. יש לאשר או לדחות אותו בדיווחי התשלום לפני ביטול ההזמנה.' : 'דיווחתם על תשלום להזמנה הזו. כדי לבטל אותה יש לפנות אלינו, ונטפל גם בכסף ששולם.', 409);
-            const b = await json(r);
+            const b = cancelBody!;
             if (order.paid && order.payment !== 'credits')
                 assert(b.reference, 'נדרשת אסמכתת החזר חיצוני');
             const refundUser=await one('SELECT * FROM users WHERE id=?',order.user_id);assert(refundUser,'הלקוח לא נמצא',404);
@@ -771,7 +777,7 @@ if (p[0] === 'cart') {
                 ops.push(stmt('UPDATE coupons SET uses=MAX(0,uses-1) WHERE code=? AND (? IS NULL OR id=?)', data.coupon, data.coupon_id || null, data.coupon_id || null));
             await db().batch(ops);
             await refreshOrderStatement(order.id);
-            await audit(u, order.id, 'הזמנה בוטלה', { reason: b.reason || '', reference: b.reference || '' });
+            await audit(u, order.id, selfCancel ? 'הזמנה בוטלה על ידי הלקוח לפני תשלום' : 'הזמנה בוטלה', { reason: selfCancel ? 'ביטול עצמי לפני תשלום' : b.reason || '', reference: b.reference || '' });
             await approveOrderCancel(order, u, maxText(b.reason, 1500), new URL(r.url).origin);
             return response({ ok: true });
         }

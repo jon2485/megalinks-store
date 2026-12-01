@@ -2870,3 +2870,10 @@ Owner: "הגיע אבל לא מיושר לעברית. והתמונה עצמה ל
 - `lib/supplier-link-review.ts` linkReviewForSupplier: a rejection with recalled_at is no longer shown on the next delivery.
 - Test: `tests/link-review-recall.mjs` (Miniflare, needs `npm run build`, 9 checks). Fails without the fix. supplier-link-check, supplier-issue-recall, supplier-article-request, article-reopen still pass.
 - This was the last confirmed audit finding (8/8 fixed). The needs-validation leads in NEEDS-VALIDATION.md are still open and need owner facts.
+
+## 01.12.2026: מסכי אישור אחרי תשלום, אשראי במקום העברה, הזמנה שממתינה לתשלום (אושר על ידי הבעלים)
+- **מסכי אישור (`app/order-confirmation.tsx/.css`):** גיליון אחד במקום קוביות: כותרת, עמודת פעולה (פרטי העברה / "כתיבה מקצועית") ליד הסיכום, "מה קורה עכשיו" כ-4 שלבים לרוחב. commit 9f616e4.
+- **"מעדיפים לשלם באשראי?" בהעברה בנקאית:** השרת נותן קישור אשראי להזמנת העברה במצב pending, חוסם אם יש דיווח העברה ממתין. cancel_url חוזר למסך האישור. commit a2678b1.
+- **הזמנה שממתינה לתשלום (`app/pending-payment.tsx/.css`):** כרטיס בראש "העדכונים שלך" (בלי איקס), פס בשאר העמודים אחרי 24 שעות (איקס מסתיר רק שם, נשמר ב-localStorage `ml-due-hidden`). "ביטול ההזמנה" פותח חלון ("לבטל את ההזמנה?"), ביטול עצמי מיידי בשרת (`unpaid_self_cancel`) רק להעברה בנקאית שלא שולמה, לא דווחה, לא נשלחה, לא דמו. כל ביטול אחר של לקוח נשאר בקשה למנהל.
+- **בדיקות:** `tests/payment-audit.mjs` (אשראי במקום העברה, חסימה בדיווח, ביטול עצמי).
+- **ידוע ולא קשור:** customer-account.mjs (ביטול שהפך לבקשה), orders-finance.mjs (סינון חודש 2026-10), integration.mjs (בדיקת קישור ספק) נכשלות.
