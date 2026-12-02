@@ -147,7 +147,7 @@ const shell=(title,body,{extra='',script=''}={})=>`<!doctype html><html lang="he
  <div class="foot"><span>לא מצליחים להיכנס? <a class="wa" href="https://wa.me/972507508850" target="_blank" rel="noopener">כתבו לנו בוואטסאפ</a></span><nav aria-label="מסמכים"><a href="/terms" target="_blank" rel="noopener">תנאי שימוש</a><a href="/privacy" target="_blank" rel="noopener">מדיניות פרטיות</a><a href="/accessibility" target="_blank" rel="noopener">הצהרת נגישות</a></nav>${extra}</div>
 </main>${ART}</div>${script}</body></html>`;
 
-export function googleLoginPage({startHref,error='',passwordHref=''}){
+export function googleLoginPage({startHref,error='',passwordHref='',passwordLabel='כניסה לחשבון בדיקה עם סיסמה'}){
  return shell('כניסה לחשבון',`<section class="body">
  <h1>כניסה למגה לינקס</h1>
  <p class="sub">נכנסים בלחיצה אחת עם חשבון <bdi>Google</bdi>. אם עוד אין לכם חשבון, הוא ייפתח בכניסה הראשונה.</p>
@@ -156,7 +156,7 @@ export function googleLoginPage({startHref,error='',passwordHref=''}){
  <p class="free">ההרשמה בחינם. יאללה, תרשמו אותי!</p>
  <p class="safe">אנחנו מקבלים מ־<bdi>Google</bdi> רק את השם ואת כתובת המייל. את הסיסמה שלכם אנחנו לא רואים.</p>
  <a class="peek" href="/catalog">לצפייה במחירון בלי להירשם</a>
-</section>`,{extra:passwordHref?`<p class="test"><a href="${escape(passwordHref)}">כניסה לחשבון בדיקה עם סיסמה</a></p>`:''});
+</section>`,{extra:passwordHref?`<p class="test"><a href="${escape(passwordHref)}">${escape(passwordLabel)}</a></p>`:''});
 }
 
 export function termsPage({name,email,switchHref,error=''}){

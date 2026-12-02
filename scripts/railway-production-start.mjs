@@ -17,8 +17,12 @@ if (process.env.RAILWAY_ENVIRONMENT_ID !== "fbcf5115-6180-4951-8152-f7911d1dbaeb
 const owner=String(process.env.POSTFLOW_OWNER_EMAIL||'').trim().toLowerCase();
 const accounts=JSON.parse(process.env.POSTFLOW_PRODUCTION_ACCOUNTS||'[]');
 if(!owner || !accounts.some(a=>a.email.toLowerCase()===owner))throw new Error("Production owner must be an explicitly provisioned account");
-const gateway=createStagingGateway({accounts,sessionSecret:process.env.POSTFLOW_PRODUCTION_SESSION_KEY,
-  origin:process.env.POSTFLOW_PRODUCTION_ORIGIN,upstreamPort:8787,stateDir:'/data/production-v2/auth',production:true});
+const automationKey=process.env.POSTFLOW_AUTOMATION_KEY||randomBytes(32).toString('hex');
+// Owner 02.12.2026: Google sign-in (and open sign-up) on the real site too. It turns on only when both values are set in Railway.
+const gateway=createStagingGateway({accounts,automationKey,sessionSecret:process.env.POSTFLOW_PRODUCTION_SESSION_KEY,
+  origin:process.env.POSTFLOW_PRODUCTION_ORIGIN,upstreamPort:8787,stateDir:'/data/production-v2/auth',production:true,
+  google:process.env.GOOGLE_CLIENT_ID&&process.env.GOOGLE_CLIENT_SECRET?{clientId:process.env.GOOGLE_CLIENT_ID.trim(),clientSecret:process.env.GOOGLE_CLIENT_SECRET.trim()}:null,
+  adminEmails:[owner,...String(process.env.POSTFLOW_ADMIN_EMAILS||'').split(',')]});
 const configPath = resolve("dist/server/wrangler.json");
 const config = JSON.parse(readFileSync(configPath, "utf8"));
 if (!Array.isArray(config.d1_databases) || config.d1_databases.length !== 1) {
@@ -36,7 +40,6 @@ writeFileSync(configPath, JSON.stringify(config));
 // Wrangler does not automatically expose process.env to the Worker. Only these
 // Only required runtime bindings cross the boundary; no live provider keys do.
 // This internal loopback key is ephemeral unless an existing automation key is configured.
-const automationKey=process.env.POSTFLOW_AUTOMATION_KEY||randomBytes(32).toString('hex');
 const workerSecrets={POSTFLOW_OWNER_EMAIL:owner,SETTINGS_ENCRYPTION_KEY:process.env.SETTINGS_ENCRYPTION_KEY,POSTFLOW_AUTOMATION_KEY:automationKey,POSTFLOW_PUBLIC_ORIGIN:process.env.POSTFLOW_PRODUCTION_ORIGIN,POSTFLOW_EXPORT_TOKEN:process.env.POSTFLOW_EXPORT_TOKEN||'',POSTFLOW_STAGING_EXPORT_URL:process.env.POSTFLOW_STAGING_EXPORT_URL||''};
 if(Buffer.from(workerSecrets.SETTINGS_ENCRYPTION_KEY||'','base64').length!==32)throw new Error("A 32-byte encryption key is required");
 writeFileSync(resolve("dist/server/.dev.vars"),Object.entries(workerSecrets).map(([k,v])=>k+'='+JSON.stringify(v)).join('\n'),{mode:0o600});
