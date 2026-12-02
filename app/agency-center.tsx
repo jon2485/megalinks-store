@@ -449,6 +449,15 @@ function CustomerNotes({ctx,customer}:{ctx:Ctx;customer:Row}){
 }
 
 // ---------- publication calendar (owner approved 01.12.2026: names in the days, white popup on hover) ----------
+// The calendar card stays inside the calendar (owner 02.12.2026): it opens above the tag when there is no room below,
+// and toward the inside when the tag sits near the left edge.
+function placeTip(e:React.SyntheticEvent<HTMLElement>){
+ const chip=e.currentTarget,grid=chip.closest('.cl-grid'),tip=chip.querySelector<HTMLElement>('.cl-tip');if(!grid||!tip)return;
+ const r=chip.getBoundingClientRect(),g=grid.getBoundingClientRect(),h=tip.offsetHeight||250,w=tip.offsetWidth||280;
+ const below=g.bottom-r.bottom,above=r.top-g.top;
+ chip.dataset.up=below<h+12&&above>below?'1':'';
+ chip.dataset.side=r.right+10-w<g.left?'l':'';
+}
 const WEEKDAYS=['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳'],WEEKDAY_NAMES=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
 function Calendar({ctx}:{ctx:Ctx}){
  const today=israelToday(),[ym,setYm]=useState({y:today.y,m:today.m}),[who,setWho]=useState(''),[sel,setSel]=useState('');
@@ -478,7 +487,7 @@ function Calendar({ctx}:{ctx:Ctx}){
    {Array.from({length:first},(_,i)=><div key={'e'+i} className="cl-d empty"/>)}
    {Array.from({length:days},(_,i)=>{const key=`${month}-${pad(i+1)}`,list=byDay.get(key)||[];return <div key={key} role="gridcell" className={'cl-d'+(key===todayKey?' today':'')+(key===picked?' sel':'')+(key<todayKey?' past':'')}>
     <button type="button" className="cl-n" disabled={!list.length} aria-label={`${i+1} ${MONTHS[ym.m-1]}: ${list.length} פרסומים`} onClick={()=>setSel(key)}>{i+1}{key===todayKey&&<em>היום</em>}</button>
-    {list.slice(0,3).map(x=><button key={x.id} type="button" className={'cl-chip '+(x.kind==='published'?'pub':'sch')} style={{'--c':color(x)} as React.CSSProperties} onClick={()=>setSel(key)} aria-label={`${x.website_name}, ${x.customer_name||'ללא לקוח'}, ${x.kind==='published'?'פורסם':'מתוכנן'}`}><i/><span className="nm">{x.website_name}</span>
+    {list.slice(0,3).map(x=><button key={x.id} type="button" onMouseEnter={placeTip} onFocus={placeTip} className={'cl-chip '+(x.kind==='published'?'pub':'sch')} style={{'--c':color(x)} as React.CSSProperties} onClick={()=>setSel(key)} aria-label={`${x.website_name}, ${x.customer_name||'ללא לקוח'}, ${x.kind==='published'?'פורסם':'מתוכנן'}`}><i/><span className="nm">{x.website_name}</span>
      <span className="cl-tip" role="tooltip"><span className="cl-tip-h">{x.customer_name||'ללא לקוח'}</span><ul><li><i className="b"><FileText size={14}/></i><span><small>כותרת הכתבה</small>{x.title||'עדיין בלי כותרת'}</span></li><li><i className="t"><Link2 size={14}/></i><span><small>האתר</small>{x.website_name}</span></li><li><i className="o"><CalendarDays size={14}/></i><span><small>תאריך פרסום</small>{x.kind==='published'?'פורסם':'יתפרסם'} ב־<bdi>{day(key+'T12:00:00Z')}</bdi></span></li></ul></span></button>)}
     {list.length>3&&<button type="button" className="cl-more" onClick={()=>setSel(key)}>ועוד {list.length-3}</button>}
    </div>;})}

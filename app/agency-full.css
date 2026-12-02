@@ -539,3 +539,18 @@ button.tx-unused{border:0;font-family:Heebo,Arial;text-align:right;cursor:pointe
 .nw-cancel{display:inline-flex;align-items:center;gap:8px;cursor:pointer}
 .r3-tabs>a{text-decoration:none;color:inherit}
 @media(max-width:900px){.r3-tabs>*{padding:12px;gap:10px;flex-direction:column;align-items:flex-start}.r3-tabs small{display:none}.r3-tabs b{font-size:16px}.r3-tabs .ic{width:36px;height:36px}}
+/* The calendar card stays inside the calendar (owner 02.12.2026): no clipping by the grid, opens upward or inward when needed. */
+.cl-grid{overflow:visible}
+.cl-grid>.cl-h:first-child{border-top-right-radius:16px}.cl-grid>.cl-h:nth-child(7){border-top-left-radius:16px}
+.cl-chip[data-up="1"] .cl-tip{top:auto;bottom:calc(100% + 8px)}
+.cl-chip[data-up="1"] .cl-tip::before{top:auto;bottom:-7px;transform:rotate(135deg)}
+.cl-chip[data-side="l"] .cl-tip{right:auto;left:-10px}
+.cl-chip[data-side="l"] .cl-tip::before{right:auto;left:24px}
+.cl-chip:hover,.cl-chip:focus-visible{z-index:6}
+/* The white panel reaches the bottom of the screen on every page (owner 02.12.2026), full width as before. */
+@media(min-width:901px){
+ .ax:not(.ax-admin) .ax-main{min-height:100vh;box-sizing:border-box;display:flex;flex-direction:column}
+ .ax:not(.ax-admin) .ax-glow{flex:1;display:flex;flex-direction:column}
+ .ax:not(.ax-admin) .ax-body{flex:1;display:flex;flex-direction:column}
+ .ax:not(.ax-admin) .ax-body>.ax-split{flex:1;align-items:stretch}
+}
