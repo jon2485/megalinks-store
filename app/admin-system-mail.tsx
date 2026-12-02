@@ -1,6 +1,6 @@
 'use client';
 import React,{useState} from 'react';
-import {AlertTriangle,Check,ChevronLeft,ExternalLink,FileText,Info,Loader2,Mail,Megaphone,Paperclip,Plug,RefreshCw,Search,X} from 'lucide-react';
+import {AlertTriangle,Check,ChevronLeft,ExternalLink,FileText,Info,Loader2,Mail,Megaphone,Paperclip,Plug,RefreshCw,Search,Trash2,X} from 'lucide-react';
 import {useData,api} from '@/lib/client';
 import {when,type Row} from '@/lib/shared';
 import {takeAdminViewState} from '@/lib/admin-view-state';
@@ -28,6 +28,8 @@ const LOOK:Record<string,{label:string;state:string;row?:string}>={
 const look=(s:string)=>LOOK[s]||{label:'ממתין',state:'wait',row:'is-wait'};
 const RETRY=['blocked','failed','requested'];
 const canRetry=(r:Row)=>RETRY.includes(r.status);
+// 02.12.2026: a mail that never went out can be deleted so it is never sent (server allows blocked and failed only).
+const canDelete=(r:Row)=>['blocked','failed'].includes(r.status);
 // What the retry call answered, said in plain words next to the button.
 const RESULT:Record<string,{tone:string;text:string}>={
  succeeded:{tone:'ok',text:'נמסר לשירות הדיוור.'},
@@ -80,6 +82,12 @@ export function AdminMailPage({ctx}:{ctx:Ctx}){
   catch(e){setResults(x=>({...x,[r.id]:{tone:'red',text:(e as Error).message||'הניסיון לא הצליח. אפשר לנסות שוב.'}}));}
   finally{setBusy('');}
  };
+ const remove=async(r:Row)=>{
+  if(busy)return;setBusy(r.id);
+  try{await ctx.run(()=>api('admin/mail/'+encodeURIComponent(r.id),'DELETE',{}),'ההודעה נמחקה ולא תישלח');setOpen('');setKept(k=>k.filter(x=>x!==r.id));}
+  catch(e){setResults(x=>({...x,[r.id]:{tone:'red',text:(e as Error).message||'המחיקה לא הצליחה. אפשר לנסות שוב.'}}));}
+  finally{setBusy('');}
+ };
  const toMarketing=()=>{const el=document.getElementById('sys-mail-marketing');if(!el)return;const calm=window.matchMedia('(prefers-reduced-motion: reduce)').matches;el.scrollIntoView({behavior:calm?'auto':'smooth',block:'start'});el.focus({preventScroll:true});};
  const views:[string,string,number?][]=[['attention','לטיפול',attention],['all','הכול',all.length],['succeeded','נמסרו',count('succeeded')],['demo','הדגמה',count('demo')],...(writing?[['writing','בשליחה',writing] as [string,string,number]]:[])];
  const empty=view==='attention'&&!query?{title:'אין הודעות לטיפול',text:'כל ההודעות נמסרו לשירות הדיוור או סומנו כהדגמה.'}:query||view!=='all'?{title:'לא נמצאו הודעות',text:'נסו חיפוש אחר או תצוגה אחרת.'}:{title:'עדיין אין הודעות',text:'מיילים שהמערכת שולחת יופיעו כאן.'};
@@ -111,7 +119,7 @@ export function AdminMailPage({ctx}:{ctx:Ctx}){
        <span className="sm-exp">{isOpen?<button type="button" className="sv2-dots is-close" aria-label={'סגירת פירוט '+subject} aria-expanded={true} aria-controls={'record-'+r.id} onClick={e=>{e.stopPropagation();toggle();}}><X size={16} aria-hidden="true"/></button>:<button type="button" className="sv2-chevbtn sm-chev" aria-label={'פירוט '+subject} aria-expanded={false} aria-controls={'record-'+r.id} onClick={e=>{e.stopPropagation();toggle();}}><ChevronLeft size={17} aria-hidden="true"/></button>}</span>
        {result&&!isOpen&&<ResultLine result={result}/>}
       </div>
-      {isOpen&&<RecordPanel id={'record-'+r.id} title={subject} badge={<span className={'sv2-state '+l.state}><i/>{l.label}</span>} onClose={toggle}><MailPanel ctx={ctx} r={r} busy={busy} result={result} retry={retry}/></RecordPanel>}
+      {isOpen&&<RecordPanel id={'record-'+r.id} title={subject} badge={<span className={'sv2-state '+l.state}><i/>{l.label}</span>} onClose={toggle}><MailPanel ctx={ctx} r={r} busy={busy} result={result} retry={retry} remove={remove}/></RecordPanel>}
      </article>;})}</div>
    </>
    :<div className="sv2-empty"><h3>{empty.title}</h3><p>{empty.text}</p>{search?<button type="button" className="sv2-btn tint sm" onClick={()=>find('')}>ניקוי החיפוש</button>:view!=='all'&&all.length?<button type="button" className="sv2-btn tint sm" onClick={()=>pick('all')}>הצגת כל ההודעות</button>:null}</div>}
@@ -133,7 +141,8 @@ function ResultLine({result}:{result:Result}){
  return <p className={'sm-result is-'+result.tone} role="status"><Icon size={15} aria-hidden="true"/><span>{result.text}</span></p>;
 }
 
-function MailPanel({ctx,r,busy,result,retry}:{ctx:Ctx;r:Row;busy:string;result?:Result;retry:(r:Row)=>void}){
+function MailPanel({ctx,r,busy,result,retry,remove}:{ctx:Ctx;r:Row;busy:string;result?:Result;retry:(r:Row)=>void;remove:(r:Row)=>void}){
+ const [asking,setAsking]=useState(false);
  const files=mailFiles(r),html=typeof r.html==='string'&&r.html.trim()?r.html:'';
  const openArticle=(e:React.MouseEvent)=>{if(!plainClick(e))return;e.preventDefault();ctx.go('admin-article/'+r.article_id);};
  return <div className="sm-panel">
@@ -151,6 +160,7 @@ function MailPanel({ctx,r,busy,result,retry}:{ctx:Ctx;r:Row;busy:string;result?:
   </section>
   <p className="sm-meta">נוצרה <bdi>{when(r.created)}</bdi>{r.updated&&r.updated!==r.created&&<> · עודכנה <bdi>{when(r.updated)}</bdi></>}{r.article_id&&<> · <a href={'/admin-article/'+r.article_id} onClick={openArticle}>פתיחת הכתבה</a></>}</p>
   {result&&<ResultLine result={result}/>}
-  {canRetry(r)&&<footer className="sm-actions"><RetryButton busy={busy===r.id} disabled={!!busy} onClick={()=>retry(r)}/>{['blocked','failed'].includes(r.status)&&<ConnectionLink ctx={ctx}/>}</footer>}
+  {canRetry(r)&&<footer className="sm-actions"><RetryButton busy={busy===r.id} disabled={!!busy} onClick={()=>retry(r)}/>{['blocked','failed'].includes(r.status)&&<ConnectionLink ctx={ctx}/>}{canDelete(r)&&!asking&&<button type="button" className="sv2-btn quiet sm-delete" disabled={!!busy} onClick={()=>setAsking(true)}><Trash2 size={15} aria-hidden="true"/><span>מחיקה</span></button>}</footer>}
+  {canDelete(r)&&asking&&<div className="sm-confirm" role="group" aria-label="אישור מחיקה"><p>למחוק את ההודעה? היא לא תישלח, ואי אפשר לשחזר אותה.</p><button type="button" className="sv2-btn sm-delete-yes" disabled={!!busy} onClick={()=>remove(r)}>{busy===r.id?<Loader2 className="om-spin" size={15} aria-hidden="true"/>:<Trash2 size={15} aria-hidden="true"/>}<span>{busy===r.id?'מוחק…':'כן, למחוק'}</span></button><button type="button" className="sv2-btn quiet" disabled={busy===r.id} onClick={()=>setAsking(false)}>ביטול</button></div>}
  </div>;
 }

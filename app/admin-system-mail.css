@@ -94,6 +94,11 @@
 .sys-mail.sys-mail.sv2-fin .sm-meta a{font-weight:600;color:var(--sv-blue2);text-decoration:none;border-radius:4px}
 .sys-mail.sys-mail.sv2-fin .sm-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0;padding:12px 0 0;border-top:1px solid var(--sv-line)}
 .sys-mail.sys-mail.sv2-fin .om-sheet .sm-actions{position:sticky;bottom:-18px;margin:0 -16px -18px;padding:12px 16px;background:#fff}
+.sys-mail.sys-mail.sv2-fin .sm-delete{margin-inline-start:auto;color:#b42318}
+.sys-mail.sys-mail.sv2-fin .sm-confirm{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 0;padding:12px;border:1px solid #fecdca;border-radius:12px;background:#fef3f2}
+.sys-mail.sys-mail.sv2-fin .sm-confirm p{flex:1 1 100%;margin:0;color:#7a271a;font-weight:600}
+.sys-mail.sys-mail.sv2-fin .sm-delete-yes{background:#d92d20;color:#fff;border-color:#d92d20}
+.sys-mail.sys-mail.sv2-fin .sm-delete-yes svg{flex:none}
 
 /* pager and the "last 400" line close the card */
 .sys-mail.sys-mail.sv2-fin .sm-card>.orders-reference-pagination{padding:12px 22px!important;border-top:1px solid #f0f1f4!important}
