@@ -40,8 +40,9 @@ try{
   // sign-in page = approved design, Google only, test password page kept apart
   let r=await req('/signin-with-chatgpt?return_to=/cart');let page=await r.text();
   check(page.includes('כניסה לחשבון')&&page.includes('ההרשמה בחינם')&&page.includes('href="/__staging/google/start?return_to=%2Fcart"')&&!page.includes('type="password"'),'sign-in page is the Google screen');
-  check(page.includes('href="/__staging/password?return_to=%2Fcart"'),'test accounts keep a separate password page');
-  r=await req('/__staging/password');check((await r.text()).includes('type="password"'),'password page still works');
+  check(page.includes('href="/__staging/email?return_to=%2Fcart"'),'e-mail sign-in button next to Google');
+  r=await req('/__staging/password');check(r.status===303&&r.headers.get('location').startsWith('/__staging/email'),'old password link opens the e-mail page');
+  r=await req('/__staging/email');check((await r.text()).includes('type="password"'),'e-mail page has the password form');
   // anonymous visitors: public pages and reading only, with no identity
   for(const p of ['/catalog','/terms','/privacy','/brand/heebo-variable.ttf','/brand/megalinks-logo-dark.png','/api/catalog?q=x']){r=await req(p,{headers:{'oai-authenticated-user-id':'fixture-owner','oai-authenticated-user-email':'owner@gmail.com'}});const seen=await r.json();check(r.status===200&&!seen.headers['oai-authenticated-user-id']&&!seen.headers.cookie,'anonymous read of '+p+' carries no identity');}
   for(const p of ['/admin','/cart','/purchased','/mcp'])check((await req(p)).status===303||(await req(p)).status===401,'private page stays locked: '+p);

@@ -95,6 +95,7 @@ import { supplierInvoiceRoute, supplierInvoiceFile, sendSupplierMonth, closeManu
 import { DEFAULT_SUPPLIER_EMAIL } from '@/lib/supplier-presentation';
 import { contentHtml, signature, matchingSignature } from '@/lib/integrations';
 import {resolveGoogle,acceptGoogle} from '@/lib/google-account';
+import {sendAuthCode} from '@/lib/auth-code-mail';
 import {stagingExport,importFromStaging} from '@/lib/staging-import';
 import { aiArticleHtml } from '@/lib/ai-article-content';
 import { env, waitUntil } from 'cloudflare:workers';
@@ -345,6 +346,8 @@ async function handle(r: Request,access:ResponseAccess) {
     if(p[0]==='sheets-sync'&&p[1]==='push'&&method==='POST'){const result=await receiveSheets(r);access.privileged=true;return response(result);}
     // Google sign-in: called only by the gateway over loopback, with the automation key (lib/google-account.ts).
     if(p[0]==='auth'&&p[1]==='google'&&['resolve','accept'].includes(p[2])&&method==='POST'){const key=String((env as any).POSTFLOW_AUTOMATION_KEY||'');assert(key&&matchingSignature(r.headers.get('authorization')||'','Bearer '+key),'נדרשת הרשאת שירות',403);const b=await json(r);return response(p[2]==='resolve'?await resolveGoogle(b):await acceptGoogle(b));}
+    // 02.12.2026: e-mail + password accounts (gateway). Same two steps with provider 'email', and the one-time code mail.
+    if(p[0]==='auth'&&p[1]==='email'&&['resolve','accept','send-code'].includes(p[2])&&method==='POST'){const key=String((env as any).POSTFLOW_AUTOMATION_KEY||'');assert(key&&matchingSignature(r.headers.get('authorization')||'','Bearer '+key),'נדרשת הרשאת שירות',403);const b=await json(r);if(p[2]==='send-code')return response(await sendAuthCode(b,new URL(r.url).origin));return response(p[2]==='resolve'?await resolveGoogle(b,'email'):await acceptGoogle(b,'email'));}
     if(p[0]==='maintenance'&&p[1]==='month-close'&&method==='POST'){const key=String((env as any).POSTFLOW_AUTOMATION_KEY||'');assert(key&&matchingSignature(r.headers.get('authorization')||'','Bearer '+key),'נדרשת הרשאת שירות',403);const b=await json(r);return response(await closeMonth(b.month,new URL(r.url).origin));}
     if(p[0]==='maintenance'&&p[1]==='scheduled-articles'&&method==='POST'){const key=String((env as any).POSTFLOW_AUTOMATION_KEY||'');assert(key&&matchingSignature(r.headers.get('authorization')||'','Bearer '+key),'נדרשת הרשאת שירות',403);const origin=new URL(r.url).origin;waitUntil(scheduledSheetsPull().catch(()=>{}));const exchanges=await syncExchanges(origin).catch(()=>null);const daily=await sendDailySummary(origin).catch(()=>({}));waitUntil(autoAiDrafts(origin).catch(()=>{}));waitUntil(siteAi().then(ai=>runSiteProfiles(ai,{limit:12})).catch(()=>{}));waitUntil(quoteReminders(origin).catch(()=>{}));waitUntil(autoSupplierReminders().catch(()=>{}));waitUntil(adminToday(()=>siteAi().catch(()=>null)).catch(()=>{}));waitUntil(maybeRunAnomalyCheck(()=>siteAi().catch(()=>null)).catch(()=>{}));return response({...daily,...await releaseScheduledApprovals(origin),...await dispatchScheduledArticles(origin),exchanges});}
     if(p[0]==='export'){const res=await stagingExport(r,p);if(res)return res;}

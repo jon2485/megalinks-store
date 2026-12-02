@@ -86,6 +86,19 @@ h1{margin:0;font-family:Rubik,Heebo,sans-serif;font-weight:700;font-size:clamp(3
 @keyframes rise{from{opacity:0;translate:0 22px}}
 @keyframes arc-draw{to{stroke-dashoffset:0}}
 @keyframes arc-drift{to{transform:translate(-6%,3%) rotate(-3deg)}}
+.or{display:flex;align-items:center;gap:12px;margin:18px 0 0;color:var(--faint);font-size:14px}.or:before,.or:after{content:'';flex:1;border-top:1px solid var(--line)}
+.mailbtn{background:#fff;color:var(--navy);border-radius:999px;margin-top:18px;box-shadow:inset 0 0 0 2px #3aa7e0,0 12px 24px -16px #3a8fe0;text-decoration:none}.mailbtn:hover{background:#f4faff}
+.mailbtn .g{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:linear-gradient(100deg,#1fcfd0,#3aa7e0 55%,#5c7ce8);color:#fff;flex:none}
+.fld{display:block;margin-top:18px;font-size:15px;font-weight:700;color:var(--ink)}.fld input{display:block;width:100%;margin-top:8px;min-height:52px;padding:0 16px;border-radius:14px;border:1.5px solid #c5d4df;font:inherit;font-size:16px;font-weight:400;background:#fff;color:var(--ink)}
+.fld input:focus{outline:3px solid #7fb4f5;outline-offset:1px;border-color:#3aa7e0}
+.row2{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:10px;font-size:14px;color:var(--faint)}.row2 a,.row2 button{color:var(--link);font:inherit;font-weight:700;text-underline-offset:3px;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline}
+.row2 button[disabled]{color:var(--faint);cursor:default;text-decoration:none}
+.go2{background:linear-gradient(100deg,#1fcfd0,#3aa7e0 55%,#5c7ce8);color:#fff;border-radius:999px;box-shadow:0 12px 24px -14px #3a8fe0}.go2[disabled]{opacity:.7;cursor:wait}
+.back{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin-bottom:6px;font-size:15px;font-weight:700;color:var(--link);text-decoration:none;align-self:flex-start}
+.code{display:flex;gap:10px;justify-content:center;margin-top:24px;direction:ltr}.code input{flex:1 1 0;min-width:0;max-width:52px;height:60px;padding:0;text-align:center;border-radius:14px;border:1.5px solid #c5d4df;font:inherit;font-size:26px;font-weight:700;color:var(--navy);background:#fff}
+.code input:focus{outline:none;border-color:#3aa7e0;box-shadow:0 0 0 3px #d6ecfb}
+.ok-note{margin:16px 0 0;padding:12px 14px;border-radius:12px;background:#eef8f1;color:var(--ok);font-size:14.5px;line-height:1.5}
+.tabs{display:flex;gap:6px;margin-top:22px;padding:5px;border-radius:999px;background:#f0f4f8}.tabs a{flex:1;text-align:center;padding:10px 0;border-radius:999px;font-size:15px;font-weight:700;color:var(--muted);text-decoration:none}.tabs a[aria-current]{background:#fff;color:var(--navy);box-shadow:0 4px 10px -6px #0b285066}
 @media(prefers-reduced-motion:reduce){.site,.float,.bgfx g{animation:none}.bgfx path{animation:none;stroke-dashoffset:0}*{transition:none!important}}
 @media(max-width:900px){
  .split{grid-template-columns:1fr;grid-template-rows:auto 1fr}
@@ -143,17 +156,80 @@ const shell=(title,body,{extra='',script=''}={})=>`<!doctype html><html lang="he
  <div class="foot"><span>לא מצליחים להיכנס? <a class="wa" href="https://wa.me/972507508850" target="_blank" rel="noopener">כתבו לנו בוואטסאפ</a></span><nav aria-label="מסמכים"><a href="/terms" target="_blank" rel="noopener">תנאי שימוש</a><a href="/privacy" target="_blank" rel="noopener">מדיניות פרטיות</a><a href="/accessibility" target="_blank" rel="noopener">הצהרת נגישות</a></nav>${extra}</div>
 </main>${ART}</div>${script}</body></html>`;
 
-export function googleLoginPage({startHref,error='',passwordHref='',passwordLabel='כניסה לחשבון בדיקה עם סיסמה'}){
+const MAIL_ICON='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>';
+const errorLine=error=>error?`<p class="error" role="alert">${escape(error)}</p>`:'';
+const hidden=returnTo=>`<input type="hidden" name="return_to" value="${escape(returnTo||'/')}">`;
+// 02.12.2026 (owner approved mockup): Google first, then "או" and the e-mail button in the same shape.
+export function googleLoginPage({startHref,error='',emailHref=''}){
  return shell('כניסה לחשבון',`<section class="body">
  <h1>כניסה למגה לינקס</h1>
- <p class="sub">נכנסים בלחיצה אחת עם חשבון <bdi>Google</bdi>. אם עוד אין לכם חשבון, הוא ייפתח בכניסה הראשונה.</p>
- ${error?`<p class="error" role="alert">${escape(error)}</p>`:''}
+ <p class="sub">${emailHref?'נכנסים בלחיצה אחת עם חשבון <bdi>Google</bdi>, או עם דוא״ל וסיסמה. אם עוד אין לכם חשבון, הוא ייפתח עכשיו.':'נכנסים בלחיצה אחת עם חשבון <bdi>Google</bdi>. אם עוד אין לכם חשבון, הוא ייפתח בכניסה הראשונה.'}</p>
+ ${errorLine(error)}
  <a class="btn google" href="${escape(startHref)}"><span class="g">${GOOGLE}</span><span>כניסה עם <bdi>Google</bdi></span></a>
+ ${emailHref?`<p class="or">או</p><a class="btn mailbtn" href="${escape(emailHref)}"><span class="g">${MAIL_ICON}</span><span>כניסה או הרשמה עם דוא״ל</span></a>`:''}
  <p class="free">ההרשמה בחינם. יאללה, תרשמו אותי!</p>
- <p class="safe">אנחנו מקבלים מ־<bdi>Google</bdi> רק את השם ואת כתובת המייל. את הסיסמה שלכם אנחנו לא רואים.</p>
+ <p class="safe">${emailHref?'עם <bdi>Google</bdi> אנחנו מקבלים רק את השם ואת כתובת המייל. סיסמה שתבחרו אצלנו נשמרת מוצפנת, ואף אחד לא יכול לראות אותה.':'אנחנו מקבלים מ־<bdi>Google</bdi> רק את השם ואת כתובת המייל. את הסיסמה שלכם אנחנו לא רואים.'}</p>
  <a class="peek" href="/catalog">לצפייה במחירון בלי להירשם</a>
-</section>`,{extra:passwordHref?`<p class="test"><a href="${escape(passwordHref)}">${escape(passwordLabel)}</a></p>`:''});
+</section>`);
 }
+
+// tab: 'login' | 'signup'. Fields keep what was typed (never the password).
+export function emailPage({tab='login',error='',email='',name='',returnTo='/',backHref='/signin-with-chatgpt',paths}){
+ const q='?return_to='+encodeURIComponent(returnTo||'/');
+ const login=tab!=='signup';
+ return shell(login?'כניסה עם דוא״ל':'פתיחת חשבון',`<section class="body">
+ <a class="back" href="${escape(backHref)}">→ חזרה לכניסה עם <bdi>Google</bdi></a>
+ <h1>${login?'כניסה עם דוא״ל':'פתיחת חשבון'}</h1>
+ <nav class="tabs" aria-label="סוג הכניסה"><a href="${escape(paths.email+q)}"${login?' aria-current="page"':''}>יש לי חשבון</a><a href="${escape(paths.email+q+'&tab=signup')}"${login?'':' aria-current="page"'}>חשבון חדש</a></nav>
+ ${errorLine(error)}
+ ${login?`<form method="post" action="${escape(paths.login)}" novalidate data-busy="נכנסים…">${hidden(returnTo)}
+ <label class="fld">דוא״ל<input name="email" type="email" dir="ltr" autocomplete="username" maxlength="254" required value="${escape(email)}"></label>
+ <label class="fld">סיסמה<input name="password" type="password" dir="ltr" autocomplete="current-password" maxlength="256" required></label>
+ <div class="row2"><span></span><a href="${escape(paths.forgot+q)}">שכחתי סיסמה</a></div>
+ <button class="btn go2" type="submit">כניסה</button></form>
+ <p class="safe">הסיסמה נשמרת מוצפנת. אף אחד, גם לא אנחנו, לא יכול לראות אותה.</p>`
+ :`<form method="post" action="${escape(paths.signup)}" novalidate data-busy="שולחים קוד…">${hidden(returnTo)}
+ <label class="fld">שם מלא<input name="name" autocomplete="name" maxlength="120" required value="${escape(name)}"></label>
+ <label class="fld">דוא״ל<input name="email" type="email" dir="ltr" autocomplete="email" maxlength="254" required value="${escape(email)}"></label>
+ <label class="fld">בחירת סיסמה (8 תווים לפחות)<input name="password" type="password" dir="ltr" autocomplete="new-password" minlength="8" maxlength="256" required></label>
+ <button class="btn go2" type="submit">שליחת קוד אימות למייל</button></form>
+ <p class="free">ההרשמה בחינם. יאללה, תרשמו אותי!</p>`}
+</section>`,{script:BUSY});
+}
+
+export function forgotPage({error='',email='',returnTo='/',paths}){
+ return shell('שכחתי סיסמה',`<section class="body">
+ <a class="back" href="${escape(paths.email+'?return_to='+encodeURIComponent(returnTo||'/'))}">→ חזרה לכניסה</a>
+ <h1>שכחתי סיסמה</h1>
+ <p class="sub">נשלח קוד למייל, ואיתו בוחרים סיסמה חדשה.</p>
+ ${errorLine(error)}
+ <form method="post" action="${escape(paths.forgot)}" novalidate data-busy="שולחים קוד…">${hidden(returnTo)}
+ <label class="fld">דוא״ל<input name="email" type="email" dir="ltr" autocomplete="email" maxlength="254" required value="${escape(email)}"></label>
+ <button class="btn go2" type="submit">שליחת קוד למייל</button></form>
+</section>`,{script:BUSY});
+}
+
+// purpose: 'signup' (opens the account) | 'reset' (also asks for the new password).
+export function codePage({email,purpose='signup',error='',notice='',returnTo='/',wait=0,paths}){
+ const reset=purpose==='reset';
+ const boxes=[1,2,3,4,5,6].map(n=>`<input name="d${n}" inputmode="numeric" autocomplete="${n===1?'one-time-code':'off'}" maxlength="${n===1?6:1}" aria-label="ספרה ${n} מתוך 6" pattern="[0-9]*">`).join('');
+ return shell('הזינו את הקוד מהמייל',`<section class="body">
+ <a class="back" href="${escape((reset?paths.forgot:paths.email+'?tab=signup&')+(reset?'?':'')+'return_to='+encodeURIComponent(returnTo||'/'))}">→ שינוי כתובת המייל</a>
+ <h1>הזינו את הקוד מהמייל</h1>
+ <p class="sub">שלחנו קוד בן 6 ספרות אל <bdi dir="ltr">${escape(email)}</bdi>. הקוד תקף ל-15 דקות.</p>
+ ${notice?`<p class="ok-note" role="status">${escape(notice)}</p>`:''}
+ ${errorLine(error)}
+ <form method="post" action="${escape(paths.verify)}" novalidate id="cf" data-busy="${reset?'שומרים…':'פותחים את החשבון…'}">${hidden(returnTo)}
+ <div class="code" id="code">${boxes}</div>
+ ${reset?'<label class="fld">סיסמה חדשה (8 תווים לפחות)<input name="password" type="password" dir="ltr" autocomplete="new-password" minlength="8" maxlength="256" required></label>':''}
+ <button class="btn go2" type="submit">${reset?'שמירת הסיסמה וכניסה':'אישור ופתיחת החשבון'}</button></form>
+ <form method="post" action="${escape(paths.resend)}" class="row2">${hidden(returnTo)}<span>לא הגיע? בדקו בספאם.</span><button type="submit" id="rs"${wait>0?' disabled':''} data-wait="${Math.max(0,Math.ceil(wait))}">שליחה מחדש</button></form>
+</section>`,{script:BUSY+`<script>const bx=[...document.querySelectorAll('#code input')];
+bx.forEach((b,i)=>{b.addEventListener('input',()=>{const v=b.value.replace(/\\D/g,'');if(v.length>1){v.slice(0,6).split('').forEach((c,k)=>{if(bx[k])bx[k].value=c;});bx[Math.min(v.length,6)-1].focus();return;}b.value=v;if(v&&bx[i+1])bx[i+1].focus();});
+b.addEventListener('keydown',e=>{if(e.key==='Backspace'&&!b.value&&bx[i-1])bx[i-1].focus();});});bx[0].focus();
+const rs=document.getElementById('rs');let w=Number(rs.dataset.wait||0);const tick=()=>{if(w>0){rs.disabled=true;rs.textContent='שליחה מחדש ('+Math.floor(w/60)+':'+String(w%60).padStart(2,'0')+')';w--;setTimeout(tick,1000);}else{rs.disabled=false;rs.textContent='שליחה מחדש';}};tick();</script>`});
+}
+const BUSY=`<script>document.querySelectorAll('form[data-busy]').forEach(f=>f.addEventListener('submit',()=>{const b=f.querySelector('button[type=submit]');if(b){b.disabled=true;b.textContent=f.dataset.busy;}}));</script>`;
 
 export function termsPage({name,email,switchHref,error=''}){
  const initial=(String(name||email).trim()[0]||'?').toUpperCase();

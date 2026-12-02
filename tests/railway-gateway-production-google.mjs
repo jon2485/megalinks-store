@@ -1,4 +1,4 @@
-// Production gateway with Google on (owner 02.12.2026): Google sign-in page, a password link for existing accounts, no "staging" wording.
+// Production gateway with Google on (owner 02.12.2026): Google sign-in page, an e-mail + password option, no "staging" wording.
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import {randomBytes} from 'node:crypto';
@@ -18,12 +18,15 @@ try{
   let r=await fetch(base+'/signin-with-chatgpt?return_to=%2Fcart',{redirect:'manual'});let html=await r.text();
   assert.equal(r.status,200);checks++;
   assert.match(html,/__staging\/google\/start/,'Google button');checks++;
-  assert.match(html,/כניסה עם דוא״ל וסיסמה/,'password link for existing accounts');checks++;
+  assert.match(html,/כניסה או הרשמה עם דוא״ל/,'e-mail button next to Google');checks++;
+  assert.match(html,/href="\/__staging\/email\?return_to=%2Fcart"/,'e-mail button keeps the return page');checks++;
   assert.doesNotMatch(html,/STAGING|חשבון בדיקה|בדיקת המערכת/,'no test wording on the real site');checks++;
-  r=await fetch(base+'/__staging/password?return_to=%2F',{redirect:'manual'});html=await r.text();
+  r=await fetch(base+'/__staging/password?return_to=%2F',{redirect:'manual'});
+  assert.equal(r.status,303);assert.equal(r.headers.get('location'),'/__staging/email?return_to=%2F','old password link opens the e-mail page');checks++;
+  r=await fetch(base+'/__staging/email?return_to=%2F',{redirect:'manual'});html=await r.text();
   assert.equal(r.status,200);checks++;
-  assert.doesNotMatch(html,/STAGING|בדיקת המערכת|סביבת הבדיקות/,'password form without test wording');checks++;
-  assert.match(html,/כניסה למגה לינקס/);checks++;
+  assert.doesNotMatch(html,/STAGING|בדיקת המערכת|סביבת הבדיקות/,'e-mail page without test wording');checks++;
+  assert.match(html,/type="password"/);checks++;
   r=await fetch(base+'/catalog',{redirect:'manual'});assert.equal(r.status,200,'catalog is public with sign-up on');checks++;
   console.log('PRODUCTION GOOGLE GATEWAY PASSED:',checks,'checks');
 }finally{gateway.close();upstream.close();rmSync(stateDir,{recursive:true,force:true});}
