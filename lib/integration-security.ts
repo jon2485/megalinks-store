@@ -17,13 +17,13 @@ export function payplusEnvironment(){const e=env as any,v=(k:string)=>String(e[k
 // Only documented configuration fields may be persisted or returned. In
 // particular, never spread arbitrary password/token fields into API responses.
 export function integrationMetadata(key:string,config:Row):Row {
-    const fields=['enabled','url','username','auto_publish','secret_storage',...(key==='ai'?['provider','model']:[]),...(key==='payments'?['provider']:[]),...(key==='email'?['provider','from','test_to','reply_to']:[]),...(key==='invoices'?['environment']:[])];
+    const fields=['enabled','url','username','auto_publish','secret_storage',...(key==='ai'?['provider','model']:[]),...(key==='payments'?['provider']:[]),...(key==='email'?['provider','from','from_invoices','from_admin','test_to','reply_to']:[]),...(key==='invoices'?['environment']:[])];
     const result:Row={};for(const field of fields)if(config[field]!==undefined)result[field]=config[field];
     if(result.url){try{const url=new URL(result.url);url.username='';url.password='';url.search='';url.hash='';result.url=url.href;}catch{delete result.url;}}
     return result;
 }
 export async function updatedIntegration(key:string,b:Row,prev:Row) {
-    const fields=['enabled','url','username','auto_publish','secret','clear_secret','secret_storage',...(key==='ai'?['provider','model']:[]),...(key==='payments'?['provider']:[]),...(key==='email'?['provider','from','test_to','reply_to']:[]),...(key==='invoices'?['environment']:[])];
+    const fields=['enabled','url','username','auto_publish','secret','clear_secret','secret_storage',...(key==='ai'?['provider','model']:[]),...(key==='payments'?['provider']:[]),...(key==='email'?['provider','from','from_invoices','from_admin','test_to','reply_to']:[]),...(key==='invoices'?['environment']:[])];
     assert(Object.keys(b).every(k=>fields.includes(k)),'הגדרות החיבור מכילות שדה שאינו נתמך');
     for(const field of ['enabled','auto_publish','clear_secret'])assert(b[field]===undefined||typeof b[field]==='boolean','מצב החיבור אינו תקין');
     for(const field of ['url','username','model'])assert(b[field]===undefined||typeof b[field]==='string'&&b[field].length<=(field==='url'?2000:200),'פרטי החיבור אינם תקינים');
@@ -45,11 +45,12 @@ export async function updatedIntegration(key:string,b:Row,prev:Row) {
     // customer's "reply" lands, as an ordinary email in that inbox (owner, 22.11.2026).
     if(key==='email'){
         value.provider=value.provider||'webhook';assert(['webhook','resend'].includes(value.provider),'שירות דיוור אינו נתמך');
-        for(const field of ['from','test_to','reply_to'])assert(value[field]===undefined||typeof value[field]==='string'&&value[field].length<=254,'פרטי החיבור אינם תקינים');
-        value.from=String(value.from||'').trim();value.test_to=String(value.test_to||'').trim().toLowerCase();value.reply_to=String(value.reply_to||'').trim().toLowerCase();
+        for(const field of ['from','from_invoices','from_admin','test_to','reply_to'])assert(value[field]===undefined||typeof value[field]==='string'&&value[field].length<=254,'פרטי החיבור אינם תקינים');
+        value.from=String(value.from||'').trim();value.from_invoices=String(value.from_invoices||'').trim();value.from_admin=String(value.from_admin||'').trim();value.test_to=String(value.test_to||'').trim().toLowerCase();value.reply_to=String(value.reply_to||'').trim().toLowerCase();
         assert(!value.test_to||/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(value.test_to),'כתובת הבדיקה אינה תקינה');
         assert(!value.reply_to||/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(value.reply_to),'הכתובת לתשובות אינה תקינה');
-        if(value.provider==='resend'){value.url=RESEND_URL;value.from=value.from||RESEND_TEST_FROM;assert(/^([^<>\r\n]{0,100}<)?[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+>?$/.test(value.from),'כתובת השולח אינה תקינה. לדוגמה: Mega Links <noreply@example.co.il>');}
+        if(value.provider==='resend'){value.url=RESEND_URL;value.from=value.from||RESEND_TEST_FROM;const sender=/^([^<>\r\n]{0,100}<)?[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+>?$/;assert(sender.test(value.from),'כתובת השולח אינה תקינה. לדוגמה: Mega Links <noreply@example.co.il>');
+            assert(!value.from_invoices||sender.test(value.from_invoices),'כתובת השולח לחשבוניות אינה תקינה');assert(!value.from_admin||sender.test(value.from_admin),'כתובת השולח למיילים למנהל אינה תקינה');}
     }
     // Green Invoice (owner 23.11.2026): API key id in `username`, its secret in `secret`; `environment` live or sandbox.
     if(key==='invoices'){value.environment=value.environment==='sandbox'?'sandbox':'live';delete value.url;value.username=String(value.username||'').trim();if(value.enabled)assert(value.username,'יש להזין את מזהה מפתח ה-API של חשבונית ירוקה');}

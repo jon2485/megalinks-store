@@ -70,13 +70,24 @@ export async function mailFileByToken(token:string,index:number):Promise<MailFil
 // the real recipient, so a trial never reaches a customer or a supplier.
 // One fixed id per article for the supplier's first e-mail; follow-ups point to it (In-Reply-To / References).
 export function supplierThreadId(articleId:string,from:string){const domain=(String(from).match(/@([^>\s]+)/)?.[1]||'megalinks.local').toLowerCase();return '<supplier-article-'+articleId+'@'+domain+'>';}
+// Owner 02.12.2026: three senders on the same domain. Invoices and payment documents go out from `from_invoices`,
+// mails to the site's administrators from `from_admin`, everything else (customers, suppliers) from `from`.
+// An empty field falls back to `from`.
+export type MailSender='main'|'invoices'|'admin';
+export function senderAddress(c:Row,kind:MailSender='main'){const main=String(c.from||RESEND_TEST_FROM);return kind==='invoices'?String(c.from_invoices||'').trim()||main:kind==='admin'?String(c.from_admin||'').trim()||main:main;}
+export function mailSenderKind(id:string,to:unknown,adminEmails:Set<string>):MailSender{
+ if(/^email:(green-invoice|invoice):/.test(id))return 'invoices';
+ const list=emailList(String(to||'')).map(e=>e.toLowerCase());const all=list.length?list:[String(to||'').trim().toLowerCase()].filter(Boolean);
+ return all.length&&all.every(e=>adminEmails.has(e))?'admin':'main';
+}
+async function adminEmailSet(){return new Set([...(await all("SELECT email FROM users WHERE role='admin'")).map(x=>String(x.email||'')),String((env as any).POSTFLOW_OWNER_EMAIL||''),...String((env as any).POSTFLOW_ADMIN_EMAILS||'').split(',')].map(e=>e.trim().toLowerCase()).filter(Boolean));}
 export function resendMessage(payload:Row,c:Row){const test=String(c.test_to||'').trim();
  // A supplier with several addresses ("a, b") gets one message addressed to all of them (owner, 20.11.2026).
  const to=test?[test]:emailList(payload.to).length?emailList(payload.to):[String(payload.to||'')];
  // The test mark goes after a leading "Re: ", so a reply keeps the thread's subject (owner, 22.11.2026: on Staging the
  // follow-up "[בדיקה · אל: x] Re: ..." opened a new Gmail conversation instead of joining "[בדיקה · אל: x] ...").
  const subject=String(payload.subject||''),re=/^Re:\s*/i.exec(subject)?.[0]||'';
- return {from:String(c.from||RESEND_TEST_FROM),to,subject:test?(re?'Re: ':'')+'[בדיקה · אל: '+payload.to+'] '+subject.slice(re.length):subject,html:payload.html,text:payload.text,
+ return {from:senderAddress(c,payload.sender),to,subject:test?(re?'Re: ':'')+'[בדיקה · אל: '+payload.to+'] '+subject.slice(re.length):subject,html:payload.html,text:payload.text,
   ...(payload.headers&&Object.keys(payload.headers).length?{headers:payload.headers}:{}),
   // A customer who presses "reply" writes straight to the owner's inbox (owner, 22.11.2026).
   ...(String(c.reply_to||'').trim()?{reply_to:String(c.reply_to).trim()}:{}),
@@ -140,6 +151,7 @@ export async function sendQueuedMail(id:string){const job=parse(await one('SELEC
    const fileText=mailFilesText(links.filter(l=>l.url));if(fileText)payload.text=[payload.text,fileText].filter(Boolean).join('\n\n');
   }
   const resend=c.provider==='resend';
+  payload.sender=mailSenderKind(id,job.to,await adminEmailSet());
   const res=await externalFetch(resend?RESEND_URL:c.url,{method:'POST',headers:{Authorization:'Bearer '+c.secret,'Content-Type':'application/json','Idempotency-Key':id},body:JSON.stringify(resend?resendMessage(payload,c):{...payload,thread:undefined})});
   if(!res.ok)throw resend?new ApiError(502,resendFailure(res.status)):new Error('שירות הדיוור החזיר '+res.status);if(payload.thread)await stmt("UPDATE jobs SET status='succeeded',updated=?,data=json_set(data,'$.thread_id',?,'$.thread_subject',?) WHERE id=?",now(),payload.thread.id,payload.thread.subject,id).run();else await stmt("UPDATE jobs SET status='succeeded',updated=? WHERE id=?",now(),id).run();return {status:'succeeded'};
  }catch(e){await stmt("UPDATE jobs SET status='failed',data=json_set(data,'$.delivery_error',?),updated=? WHERE id=?",mailFailure(e),now(),id).run();return {status:'failed'};}}

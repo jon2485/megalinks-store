@@ -47,6 +47,19 @@ try{
  ok(JSON.stringify(s.body.to)==='["customer@example.test"]'&&s.body.subject==='הזמנה נסגרה'&&s.body.from==='Mega Links <noreply@megalinks.example>','no test inbox: real recipient, plain subject, own sender');
  ok(s.auth==='Bearer re_test_key_123','the saved key is kept when the field is left empty');
  await call('admin/integration/email','PATCH',{provider:'resend',from:'bad sender <>',enabled:true},400);
+ // Three senders (owner 02.12.2026): invoices and mails to administrators get their own sender; empty falls back.
+ await call('admin/integration/email','PATCH',{provider:'resend',from_invoices:'bad <>',enabled:true},400);
+ await call('admin/integration/email','PATCH',{provider:'resend',from:'Mega Links <updates@megalinks.example>',from_invoices:'Mega Links · Invoices <invoices@megalinks.example>',from_admin:'Mega Links · Admin <admin@megalinks.example>',enabled:true});
+ const meta=(await call('admin/settings')).connections.email;ok(meta.from_invoices==='Mega Links · Invoices <invoices@megalinks.example>'&&meta.from_admin==='Mega Links · Admin <admin@megalinks.example>','the two extra senders are saved and shown');
+ const mailAs=async(id,to)=>{await db.prepare("INSERT INTO jobs(id,user_id,kind,status,data,created,updated) VALUES (?,'owner','email','requested',?,datetime('now'),datetime('now'))").bind(id,JSON.stringify({to,subject:'x',text:'x',origin:'https://megalinks.test'})).run();await call('admin/mail/'+encodeURIComponent(id),'POST',{});return sent.at(-1).body.from;};
+ ok(await mailAs('email:test:customer-x','customer@example.test')==='Mega Links <updates@megalinks.example>','customers get the main sender');
+ ok(await mailAs('email:green-invoice:x1','customer@example.test')==='Mega Links · Invoices <invoices@megalinks.example>','a Green Invoice mail goes from the invoices sender');
+ ok(await mailAs('email:invoice:o1:x2','customer@example.test')==='Mega Links · Invoices <invoices@megalinks.example>','a payment document goes from the invoices sender');
+ await db.prepare("INSERT OR IGNORE INTO users(id,email,name,role,created) VALUES ('adm-x','boss@example.test','מנהלת','admin',datetime('now'))").run();
+ ok(await mailAs('email:test:admin-x','boss@example.test')==='Mega Links · Admin <admin@megalinks.example>','a mail to an administrator goes from the admin sender');
+ ok(await mailAs('email:test:mixed-x','boss@example.test, customer@example.test')==='Mega Links <updates@megalinks.example>','a mail that also goes to a customer keeps the main sender');
+ await call('admin/integration/email','PATCH',{provider:'resend',from_invoices:'',from_admin:'',enabled:true});
+ ok(await mailAs('email:green-invoice:x3','customer@example.test')==='Mega Links <updates@megalinks.example>','an empty invoices sender falls back to the main one');
  // Supplier mail with a large image: with Resend up to 15MB is attached, above that every file still gets a link.
  const bucket=await mf.getR2Bucket('BUCKET');
  await db.prepare("INSERT INTO websites(id,name,url,category,price,dr,active,data,updated) VALUES ('w1','אתר בדיקה','https://site.example.test','news',50000,30,1,'{}',datetime('now'))").run();
