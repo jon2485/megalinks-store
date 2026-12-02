@@ -23,14 +23,18 @@ const SOURCES:Record<string,[string,string]>={pixabay:['Pixabay','https://pixaba
 // whole page, so both calls run in the background.
 export function ImageSearch({onSelected}:{onSelected:(file:Row)=>void}){
  const [text,setText]=useState(''),[result,setResult]=useState<Result|null>(null),[busy,setBusy]=useState(false),[picking,setPicking]=useState(''),[error,setError]=useState(''),[editing,setEditing]=useState(false),[term,setTerm]=useState('');
+ const [waiting,setWaiting]=useState(false);
  const retry=useRef<ReturnType<typeof setTimeout>|null>(null);
  useEffect(()=>()=>{if(retry.current)clearTimeout(retry.current);},[]);
- const run=async(q:string,exact=false,again=false)=>{
+ const run=async(q:string,exact=false,again=0)=>{
   if(!q.trim()||(busy&&!again))return;setBusy(true);setError('');setEditing(false);
-  try{const r=await api('image-search?query='+encodeURIComponent(q.trim())+(exact?'&exact=1':''),'GET',undefined,{background:true});setResult(exact&&result?{...r,original:result.original,translated:true}:r);setTerm(r.query);setBusy(false);}
+  try{const r=await api('image-search?query='+encodeURIComponent(q.trim())+(exact?'&exact=1':''),'GET',undefined,{background:true});setResult(exact&&result?{...r,original:result.original,translated:true}:r);setTerm(r.query);setBusy(false);setWaiting(false);}
   catch(e){const message=(e as Error).message;
    // The library is busy for a few seconds: say so and search again by itself once.
-   if(!again&&/עמוס/.test(message)){setError('מאגר התמונות עמוס לרגע. מנסים שוב אוטומטית…');retry.current=setTimeout(()=>void run(q,exact,true),8000);return;}
+   // 02.12.2026: Pixabay limits how fast a key may search; that is a short wait, not a fault, so it is shown as a calm note
+   // (not the red error) and the search runs again by itself, up to twice.
+   if(again<2&&/עמוס/.test(message)){setWaiting(true);retry.current=setTimeout(()=>void run(q,exact,again+1),7000);return;}
+   setWaiting(false);
    setError(message);setBusy(false);}
  };
  const pick=async(p:Row)=>{
@@ -49,6 +53,7 @@ export function ImageSearch({onSelected}:{onSelected:(file:Row)=>void}){
    <button type="submit" className="isx-go is-small" disabled={busy||!term.trim()}>חיפוש</button>
    <button type="button" className="isx-x" aria-label="ביטול השינוי" onClick={()=>setEditing(false)}><X size={16} aria-hidden="true"/></button>
   </form>}
+  {waiting&&!error&&<p className="isx-wait" role="status"><Loader2 size={16} className="isx-spin" aria-hidden="true"/>Pixabay מגביל את קצב החיפושים. התוצאות יגיעו בעוד כמה שניות…</p>}
   {error&&<p className="isx-error" role="alert">{error}</p>}
   {busy&&!result&&<ul className="isx-grid" aria-hidden="true">{Array.from({length:6},(_,i)=><li key={i}><span className="isx-skel"/></li>)}</ul>}
   {result&&(result.photos.length?<ul className={'isx-grid'+(busy?' is-dim':'')} aria-label="תוצאות החיפוש">{result.photos.map(p=>{const key=p.source+':'+p.id,saving=picking===key;return <li key={key}>

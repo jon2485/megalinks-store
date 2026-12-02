@@ -18,6 +18,8 @@ html body .isx .isx-edit input{flex:1;min-width:0;height:40px!important;min-heig
 html body .isx .isx-edit input:focus{border-color:#1467cf!important;box-shadow:0 0 0 3px #1467cf22!important}
 .isx-x{display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:12px;background:#f1f5fa;color:#4a5566;cursor:pointer}
 .isx-error{margin:0;padding:10px 12px;border-radius:12px;background:#fdf0f2;color:#a3253f;font-size:14px;line-height:1.5}
+.isx-wait{display:flex;align-items:center;gap:8px;margin:0;padding:10px 12px;border-radius:12px;background:#eef4ff;color:#1d3f8a;font-size:14px;line-height:1.5}
+.isx-wait svg{flex:none}
 .isx-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0;padding:0;list-style:none}
 @media(min-width:480px){.isx-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .isx-grid.is-dim{opacity:.55}

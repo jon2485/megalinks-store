@@ -95,10 +95,12 @@ export const pixabayCdn640=(preview:string)=>{try{const u=new URL(preview);if(u.
 async function pixabayFailure(res:Response|number):Promise<never>{
  const status=typeof res==='number'?res:res.status;
  // Server log for diagnosis (never the key): Pixabay's status and the start of its answer.
- if(typeof res!=='number'){const text=await res.text().catch(()=>'');console.warn('pixabay request failed',status,text.slice(0,200).replace(/key=[^&\s]+/g,'key=…'));}
+ if(typeof res!=='number'){const text=await res.text().catch(()=>'');console.warn('pixabay request failed',status,text.slice(0,200).replace(/key=[^&\s]+/g,'key=…'),rateHeaders(res));}
  // The customer sees a plain message; the admin checks the key with "בדיקה" in חיבורים והגדרות.
  throw new ApiError(status===429?429:502,status===429?'מאגר התמונות עמוס כרגע. נסו שוב בעוד דקה.':'מאגר התמונות Pixabay אינו זמין כרגע. אפשר להעלות תמונה מהמכשיר או לנסות שוב מאוחר יותר.');
 }
+const rateHeaders=(res:Response)=>['X-RateLimit-Limit','X-RateLimit-Remaining','X-RateLimit-Reset'].map(h=>h.split('-').pop()+'='+(res.headers.get(h)??'?')).join(' ');
+export function rateLimitWait(res:Response){console.warn('pixabay 429',rateHeaders(res));const reset=Number(res.headers.get('X-RateLimit-Reset'));return Number.isFinite(reset)&&reset>0?Math.min(6000,Math.ceil(reset*1000)+300):2500;}
 const pixabayParams=(key:string,extra:Record<string,string>)=>PIXABAY_API+'?'+new URLSearchParams({key,...extra}).toString();
 
 export async function pixabaySearch(key:string,query:string):Promise<StockPhoto[]>{
@@ -109,7 +111,9 @@ export async function pixabaySearch(key:string,query:string):Promise<StockPhoto[
  const ask=()=>externalFetch(pixabayParams(key,{q,lang:'en',image_type:'photo',orientation:'horizontal',safesearch:'true',per_page:'30'}),{});
  let res=await ask();
  // Pixabay allows a limited number of requests a minute: when it says so, wait a moment and ask once more.
- if(res.status===429){await res.text().catch(()=>'');await new Promise(r=>setTimeout(r,2500));res=await ask();}
+ // 02.12.2026: Pixabay answered 429 two searches apart, so log its counters and wait as long as it says (X-RateLimit-Reset,
+ // in seconds), at most 6 seconds, before the one retry.
+ if(res.status===429){const wait=rateLimitWait(res);await res.text().catch(()=>'');await new Promise(r=>setTimeout(r,wait));res=await ask();}
  if(!res.ok)await pixabayFailure(res);
  const payload:any=await res.json().catch(()=>null);
  if(!payload||!Array.isArray(payload.hits))await pixabayFailure(502);
