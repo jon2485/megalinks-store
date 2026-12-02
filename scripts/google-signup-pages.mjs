@@ -94,8 +94,8 @@ h1{margin:0;font-family:Rubik,Heebo,sans-serif;font-weight:700;font-size:clamp(3
 .row2{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:10px;font-size:14px;color:var(--faint)}.row2 a,.row2 button{color:var(--link);font:inherit;font-weight:700;text-underline-offset:3px;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline}
 .row2 button[disabled]{color:var(--faint);cursor:default;text-decoration:none}
 .go2{background:linear-gradient(100deg,#1fcfd0,#3aa7e0 55%,#5c7ce8);color:#fff;border-radius:999px;box-shadow:0 12px 24px -14px #3a8fe0}.go2[disabled]{opacity:.7;cursor:wait}
-.back{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin-bottom:6px;font-size:15px;font-weight:700;color:var(--link);text-decoration:none;align-self:flex-start}
-.code{display:flex;gap:10px;justify-content:center;margin-top:24px;direction:ltr}.code input{flex:1 1 0;min-width:0;max-width:52px;height:60px;padding:0;text-align:center;border-radius:14px;border:1.5px solid #c5d4df;font:inherit;font-size:26px;font-weight:700;color:var(--navy);background:#fff}
+.backlink{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin-bottom:6px;font-size:15px;font-weight:700;color:var(--link);text-decoration:none;align-self:flex-start}
+.code{display:flex;gap:10px;justify-content:center;margin-top:24px;direction:ltr}.code input{flex:1 1 0;width:0;min-width:0;max-width:52px;height:60px;padding:0;text-align:center;border-radius:14px;border:1.5px solid #c5d4df;font:inherit;font-size:26px;font-weight:700;color:var(--navy);background:#fff}
 .code input:focus{outline:none;border-color:#3aa7e0;box-shadow:0 0 0 3px #d6ecfb}
 .ok-note{margin:16px 0 0;padding:12px 14px;border-radius:12px;background:#eef8f1;color:var(--ok);font-size:14.5px;line-height:1.5}
 .tabs{display:flex;gap:6px;margin-top:22px;padding:5px;border-radius:999px;background:#f0f4f8}.tabs a{flex:1;text-align:center;padding:10px 0;border-radius:999px;font-size:15px;font-weight:700;color:var(--muted);text-decoration:none}.tabs a[aria-current]{background:#fff;color:var(--navy);box-shadow:0 4px 10px -6px #0b285066}
@@ -178,7 +178,7 @@ export function emailPage({tab='login',error='',email='',name='',returnTo='/',ba
  const q='?return_to='+encodeURIComponent(returnTo||'/');
  const login=tab!=='signup';
  return shell(login?'כניסה עם דוא״ל':'פתיחת חשבון',`<section class="body">
- <a class="back" href="${escape(backHref)}">→ חזרה לכניסה עם <bdi>Google</bdi></a>
+ <a class="backlink" href="${escape(backHref)}">→ חזרה לכניסה עם <bdi>Google</bdi></a>
  <h1>${login?'כניסה עם דוא״ל':'פתיחת חשבון'}</h1>
  <nav class="tabs" aria-label="סוג הכניסה"><a href="${escape(paths.email+q)}"${login?' aria-current="page"':''}>יש לי חשבון</a><a href="${escape(paths.email+q+'&tab=signup')}"${login?'':' aria-current="page"'}>חשבון חדש</a></nav>
  ${errorLine(error)}
@@ -199,7 +199,7 @@ export function emailPage({tab='login',error='',email='',name='',returnTo='/',ba
 
 export function forgotPage({error='',email='',returnTo='/',paths}){
  return shell('שכחתי סיסמה',`<section class="body">
- <a class="back" href="${escape(paths.email+'?return_to='+encodeURIComponent(returnTo||'/'))}">→ חזרה לכניסה</a>
+ <a class="backlink" href="${escape(paths.email+'?return_to='+encodeURIComponent(returnTo||'/'))}">→ חזרה לכניסה</a>
  <h1>שכחתי סיסמה</h1>
  <p class="sub">נשלח קוד למייל, ואיתו בוחרים סיסמה חדשה.</p>
  ${errorLine(error)}
@@ -214,7 +214,7 @@ export function codePage({email,purpose='signup',error='',notice='',returnTo='/'
  const reset=purpose==='reset';
  const boxes=[1,2,3,4,5,6].map(n=>`<input name="d${n}" inputmode="numeric" autocomplete="${n===1?'one-time-code':'off'}" maxlength="${n===1?6:1}" aria-label="ספרה ${n} מתוך 6" pattern="[0-9]*">`).join('');
  return shell('הזינו את הקוד מהמייל',`<section class="body">
- <a class="back" href="${escape((reset?paths.forgot:paths.email+'?tab=signup&')+(reset?'?':'')+'return_to='+encodeURIComponent(returnTo||'/'))}">→ שינוי כתובת המייל</a>
+ <a class="backlink" href="${escape((reset?paths.forgot:paths.email+'?tab=signup&')+(reset?'?':'')+'return_to='+encodeURIComponent(returnTo||'/'))}">→ שינוי כתובת המייל</a>
  <h1>הזינו את הקוד מהמייל</h1>
  <p class="sub">שלחנו קוד בן 6 ספרות אל <bdi dir="ltr">${escape(email)}</bdi>. הקוד תקף ל-15 דקות.</p>
  ${notice?`<p class="ok-note" role="status">${escape(notice)}</p>`:''}
