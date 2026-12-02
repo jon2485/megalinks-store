@@ -39,23 +39,19 @@ h1{margin:0;font-family:Rubik,Heebo,sans-serif;font-weight:700;font-size:clamp(3
 .who .t{flex:1;min-width:0}.who b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .who small{display:block;font-size:14px;color:var(--muted);direction:ltr;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .who a{flex:none;font-size:14px;font-weight:700;color:var(--link);text-underline-offset:3px}
-.checks{display:grid;gap:12px;margin-top:20px}
-.check{position:relative;display:flex;gap:14px;align-items:center;padding:16px;border-radius:16px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line),0 8px 18px -14px #0b28504d;cursor:pointer;transition:box-shadow .2s,background-color .2s,transform .15s}
-.check:hover{box-shadow:inset 0 0 0 1.5px #b9cde0,0 12px 22px -14px #0b285066;transform:translateY(-1px)}
-.check.on{background:linear-gradient(180deg,#f4f9ff,#eaf3ff);box-shadow:inset 0 0 0 2px var(--link),0 12px 24px -16px #1460c480}
-.check.mail.on{background:linear-gradient(180deg,#fff8f0,#fff1e3);box-shadow:inset 0 0 0 2px #f08a2c,0 12px 24px -16px #f08a2c80}
+.checks{display:grid;margin-top:6px}
+/* owner 02.12.2026 (option A): a clean list, two rows with a thin line, a square navy tick before the text, no icons or colors */
+.check{display:flex;gap:12px;align-items:flex-start;padding:16px 2px;border-bottom:1px solid var(--line);cursor:pointer}
+.check:last-child{border-bottom:0}
 .check input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
-.ic{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:#eaf2ff;color:var(--link);transition:background-color .2s,color .2s}
-.check.mail .ic{background:#fff1e3;color:#d26a12}
-.check.on .ic{background:var(--link);color:#fff}.check.mail.on .ic{background:#f08a2c;color:#fff}
-.tx{flex:1;min-width:0;font-size:15.5px;line-height:1.5;font-weight:700;color:var(--ink)}.tx a{color:var(--link);text-underline-offset:3px}
-.tx small{display:block;margin-top:3px;font-size:13.5px;font-weight:500;color:var(--muted)}
-
-.box{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;box-shadow:inset 0 0 0 2px #a9b8c8;background:#fff;color:#fff;transition:background-color .15s,box-shadow .15s}
-.box svg{transform:scale(0);transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
-.check.on .box{background:var(--link);box-shadow:none}.check.mail.on .box{background:#f08a2c}
+.tx{flex:1;min-width:0;font-size:15px;line-height:1.5;font-weight:600;color:var(--ink)}.tx a{color:var(--link);text-underline-offset:3px}
+.tx small{display:block;margin-top:3px;font-size:13px;font-weight:400;color:var(--faint)}
+.box{order:-1;flex:none;display:grid;place-items:center;width:22px;height:22px;margin-top:2px;border-radius:6px;box-shadow:inset 0 0 0 1.5px #9aa9b8;background:#fff;color:#fff;transition:background-color .15s,box-shadow .15s}
+.box svg{width:14px;height:14px;transform:scale(0);transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+.check:hover .box{box-shadow:inset 0 0 0 1.5px var(--navy)}
+.check.on .box{background:var(--navy);box-shadow:none}
 .check.on .box svg{transform:scale(1)}
-.check:has(input:focus-visible){outline:3px solid #7fb4f5;outline-offset:3px}
+.check:has(input:focus-visible){outline:3px solid #7fb4f5;outline-offset:3px;border-radius:8px}
 .go{background:var(--navy);color:#fff;margin-top:20px;border-radius:999px}.go[disabled]{background:#e3e9ef;color:#6b7886;cursor:not-allowed}
 .hint{margin:10px 0 0;text-align:center;font-size:14px;color:#a8510a}.hint.ok{color:var(--ok)}
 .note{margin:12px 0 0;text-align:center;font-size:13px;line-height:1.5;color:var(--faint)}
@@ -90,7 +86,7 @@ h1{margin:0;font-family:Rubik,Heebo,sans-serif;font-weight:700;font-size:clamp(3
 @keyframes rise{from{opacity:0;translate:0 22px}}
 @keyframes arc-draw{to{stroke-dashoffset:0}}
 @keyframes arc-drift{to{transform:translate(-6%,3%) rotate(-3deg)}}
-@media(prefers-reduced-motion:reduce){.site,.float,.bgfx g{animation:none}.bgfx path{animation:none;stroke-dashoffset:0}*{transition:none!important}.check:hover{transform:none}}
+@media(prefers-reduced-motion:reduce){.site,.float,.bgfx g{animation:none}.bgfx path{animation:none;stroke-dashoffset:0}*{transition:none!important}}
 @media(max-width:900px){
  .split{grid-template-columns:1fr;grid-template-rows:auto 1fr}
  .art{order:-1;padding:22px 18px 18px;gap:16px;justify-content:flex-start;border:0}
@@ -168,8 +164,8 @@ export function termsPage({name,email,switchHref,error=''}){
  ${error?`<p class="error" role="alert">${escape(error)}</p>`:''}
  <form method="post" action="/__staging/google/terms" id="f" novalidate>
  <div class="checks">
-  <label class="check" id="c1"><input type="checkbox" name="accepted" value="1" id="i1" aria-describedby="hint"><span class="ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.4 8.3 8 9 4.6-.7 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span><span class="tx">${TERMS_LINE[0]}<a href="/terms" target="_blank" rel="noopener">${TERMS_LINE[1]}</a>${TERMS_LINE[2]}<a href="/privacy" target="_blank" rel="noopener">${TERMS_LINE[3]}</a><small>נדרש כדי לפתוח את החשבון.</small></span>${BOX}</label>
-  <label class="check mail" id="c2"><input type="checkbox" name="marketing" value="1" id="i2"><span class="ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg></span><span class="tx">${MARKETING_WORDING}<small>אפשר לבטל בכל רגע בהגדרות החשבון.</small></span>${BOX}</label>
+  <label class="check" id="c1"><input type="checkbox" name="accepted" value="1" id="i1" aria-describedby="hint"><span class="tx">${TERMS_LINE[0]}<a href="/terms" target="_blank" rel="noopener">${TERMS_LINE[1]}</a>${TERMS_LINE[2]}<a href="/privacy" target="_blank" rel="noopener">${TERMS_LINE[3]}</a><small>נדרש כדי לפתוח את החשבון.</small></span>${BOX}</label>
+  <label class="check" id="c2"><input type="checkbox" name="marketing" value="1" id="i2"><span class="tx">${MARKETING_WORDING}<small>אפשר לבטל בכל רגע בהגדרות החשבון.</small></span>${BOX}</label>
  </div>
  <button class="btn go" id="go" type="submit">פתיחת החשבון</button>
  <p class="hint" id="hint" aria-live="polite">כדי להמשיך יש לסמן את אישור תנאי השימוש</p>
