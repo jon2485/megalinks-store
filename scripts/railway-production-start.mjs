@@ -22,6 +22,9 @@ const automationKey=process.env.POSTFLOW_AUTOMATION_KEY||randomBytes(32).toStrin
 const gateway=createStagingGateway({accounts,automationKey,sessionSecret:process.env.POSTFLOW_PRODUCTION_SESSION_KEY,
   origin:process.env.POSTFLOW_PRODUCTION_ORIGIN,upstreamPort:8787,stateDir:'/data/production-v2/auth',production:true,
   google:process.env.GOOGLE_CLIENT_ID&&process.env.GOOGLE_CLIENT_SECRET?{clientId:process.env.GOOGLE_CLIENT_ID.trim(),clientSecret:process.env.GOOGLE_CLIENT_SECRET.trim()}:null,
+  // Owner 02.12.2026: administrators get a code by mail on every sign-in. Only with ADMIN_LOGIN_CODE=on in Railway, set after
+  // the site's e-mail is verified and a test mail arrived; without mail the owner could not sign in. =off (or removing it) turns it off.
+  adminCode:process.env.ADMIN_LOGIN_CODE==='on',
   adminEmails:[owner,...String(process.env.POSTFLOW_ADMIN_EMAILS||'').split(',')]});
 const configPath = resolve("dist/server/wrangler.json");
 const config = JSON.parse(readFileSync(configPath, "utf8"));

@@ -2,6 +2,14 @@
 
 עודכן: 02.11.2026. ענף: `claude/megalinks-work-20261031`. העבודה נשמרה ב-commits מקומיים לפי מסך. לא בוצע push.
 
+## קוד כניסה לחשבון ניהול בכל כניסה (02.12.2026)
+- מה הוחלט ולמה: הבעלים שאל אם צריך קוד גם בכניסה עם סיסמה. ללקוחות לא (ההרשמה כבר מאמתת את המייל). למנהלים כן, כי משם שולטים בכל האתר. הבעלים אמר "כן".
+- איך: מנהל (POSTFLOW_OWNER_EMAIL / POSTFLOW_ADMIN_EMAILS, או role admin באפליקציה) מקבל קוד בן 6 ספרות במייל בכל כניסה: Google, דוא״ל וסיסמה, והטופס הישן /__staging/login. החיבור נפתח רק אחרי הקוד. מסך /__staging/admin-code (אותו מסך קוד של ההרשמה, כותרת "קוד כניסה לניהול"). קוד 15 דקות, 5 ניסיונות, שליחה מחדש אחרי 45 שניות, 5 קודים לשעה. הכניסה הממתינה נשמרת רק בזיכרון. מייל "קוד כניסה לניהול מגה לינקס" יוצא מכתובת הניהול.
+- מתג: ADMIN_LOGIN_CODE ב-Railway. Staging: פועל אלא אם off. Production: פועל רק עם on, להפעיל רק אחרי שהדומיין אומת ב-Resend ומייל בדיקה הגיע. אם המייל נשבר: ADMIN_LOGIN_CODE=off ו-Deploy, והכניסה חוזרת להיות כמו קודם.
+- קבצים: scripts/railway-staging-gateway.mjs (signIn, adminCodeRoute), scripts/google-signup-pages.mjs (codePage purpose admin), lib/auth-code-mail.ts, scripts/railway-staging-start.mjs, scripts/railway-production-start.mjs, tests/railway-gateway-admin-code.mjs (חדש).
+- צילומים: /mnt/project-files/admin-login-code/.
+- זמני: אין.
+
 ## שלושה שולחים למיילים (02.12.2026)
 - הבעלים ביקש שם נפרד לחשבוניות ושם נפרד למיילים אליו. אושר: עדכונים ללקוחות ולספקים "מגה לינקס <asher@megalinks.co.il>", חשבוניות "מגה לינקס · חשבוניות <invoices@megalinks.co.il>", מיילים למנהל "מגה לינקס · ניהול <admin@megalinks.co.il>". תשובות לכולם ל-reply_to.
 - איך: בחיבור הדוא״ל (Resend) שני שדות חדשים from_invoices ו-from_admin; ריק = כמו from. lib/mail.ts בוחר לפי מזהה המייל (email:green-invoice:, email:invoice: = חשבוניות) או אם כל הנמענים מנהלים (role admin, POSTFLOW_OWNER_EMAIL, POSTFLOW_ADMIN_EMAILS) = ניהול.

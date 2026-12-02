@@ -22,6 +22,8 @@ const gateway=createStagingGateway({accounts,automationKey,sessionSecret:process
   origin:process.env.POSTFLOW_STAGING_ORIGIN,upstreamPort:8787,stateDir:'/data/staging-auth',exportToken:process.env.POSTFLOW_EXPORT_TOKEN||'',
   // Google sign-in turns on only when both values are set in Railway (the secret is pasted there by the owner).
   google:process.env.GOOGLE_CLIENT_ID&&process.env.GOOGLE_CLIENT_SECRET?{clientId:process.env.GOOGLE_CLIENT_ID.trim(),clientSecret:process.env.GOOGLE_CLIENT_SECRET.trim()}:null,
+  // Owner 02.12.2026: administrators get a code by mail on every sign-in. ADMIN_LOGIN_CODE=off in Railway turns it off.
+  adminCode:process.env.ADMIN_LOGIN_CODE!=='off',
   adminEmails:[owner,...String(process.env.POSTFLOW_ADMIN_EMAILS||'').split(',')]});
 const configPath = resolve("dist/server/wrangler.json");
 const config = JSON.parse(readFileSync(configPath, "utf8"));

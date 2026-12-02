@@ -210,19 +210,20 @@ export function forgotPage({error='',email='',returnTo='/',paths}){
 }
 
 // purpose: 'signup' (opens the account) | 'reset' (also asks for the new password).
-export function codePage({email,purpose='signup',error='',notice='',returnTo='/',wait=0,paths}){
- const reset=purpose==='reset';
+// purpose 'admin' (02.12.2026): the code an administrator gets on every sign-in, before the session opens.
+export function codePage({email,purpose='signup',error='',notice='',returnTo='/',wait=0,paths,backHref=''}){
+ const reset=purpose==='reset',admin=purpose==='admin';
  const boxes=[1,2,3,4,5,6].map(n=>`<input name="d${n}" inputmode="numeric" autocomplete="${n===1?'one-time-code':'off'}" maxlength="${n===1?6:1}" aria-label="ספרה ${n} מתוך 6" pattern="[0-9]*">`).join('');
- return shell('הזינו את הקוד מהמייל',`<section class="body">
- <a class="backlink" href="${escape((reset?paths.forgot:paths.email+'?tab=signup&')+(reset?'?':'')+'return_to='+encodeURIComponent(returnTo||'/'))}">→ שינוי כתובת המייל</a>
- <h1>הזינו את הקוד מהמייל</h1>
- <p class="sub">שלחנו קוד בן 6 ספרות אל <bdi dir="ltr">${escape(email)}</bdi>. הקוד תקף ל-15 דקות.</p>
+ return shell(admin?'קוד כניסה לניהול':'הזינו את הקוד מהמייל',`<section class="body">
+ ${admin?`<a class="backlink" href="${escape(backHref)}">→ חזרה לכניסה</a>`:`<a class="backlink" href="${escape((reset?paths.forgot:paths.email+'?tab=signup&')+(reset?'?':'')+'return_to='+encodeURIComponent(returnTo||'/'))}">→ שינוי כתובת המייל</a>`}
+ <h1>${admin?'קוד כניסה לניהול':'הזינו את הקוד מהמייל'}</h1>
+ <p class="sub">${admin?'לחשבון ניהול יש שלב נוסף בכל כניסה. ':''}שלחנו קוד בן 6 ספרות אל <bdi dir="ltr">${escape(email)}</bdi>. הקוד תקף ל-15 דקות.</p>
  ${notice?`<p class="ok-note" role="status">${escape(notice)}</p>`:''}
  ${errorLine(error)}
- <form method="post" action="${escape(paths.verify)}" novalidate id="cf" data-busy="${reset?'שומרים…':'פותחים את החשבון…'}">${hidden(returnTo)}
+ <form method="post" action="${escape(paths.verify)}" novalidate id="cf" data-busy="${reset?'שומרים…':admin?'נכנסים…':'פותחים את החשבון…'}">${hidden(returnTo)}
  <div class="code" id="code">${boxes}</div>
  ${reset?'<label class="fld">סיסמה חדשה (8 תווים לפחות)<input name="password" type="password" dir="ltr" autocomplete="new-password" minlength="8" maxlength="256" required></label>':''}
- <button class="btn go2" type="submit">${reset?'שמירת הסיסמה וכניסה':'אישור ופתיחת החשבון'}</button></form>
+ <button class="btn go2" type="submit">${reset?'שמירת הסיסמה וכניסה':admin?'כניסה לניהול':'אישור ופתיחת החשבון'}</button></form>
  <form method="post" action="${escape(paths.resend)}" class="row2">${hidden(returnTo)}<span>לא הגיע? בדקו בספאם.</span><button type="submit" id="rs"${wait>0?' disabled':''} data-wait="${Math.max(0,Math.ceil(wait))}">שליחה מחדש</button></form>
 </section>`,{script:BUSY+`<script>const bx=[...document.querySelectorAll('#code input')];
 bx.forEach((b,i)=>{b.addEventListener('input',()=>{const v=b.value.replace(/\\D/g,'');if(v.length>1){v.slice(0,6).split('').forEach((c,k)=>{if(bx[k])bx[k].value=c;});bx[Math.min(v.length,6)-1].focus();return;}b.value=v;if(v&&bx[i+1])bx[i+1].focus();});
