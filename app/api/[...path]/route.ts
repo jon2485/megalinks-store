@@ -27,6 +27,7 @@ import {autoSupplierReminders} from '@/lib/supplier-auto-reminder';
 import {priceQuoteRoutes,applyQuotePrices,quoteLineRemoved,quotesOrdered,quoteReminders} from '@/lib/price-quotes';
 import {recommendSites,runSiteProfiles,siteProfileStatus,setSiteProfilesPaused,retryFailedProfiles,type AiRun} from '@/lib/site-match';
 import {englishQuery,pixabaySearchBroad,pixabayPhoto,pixabayImageHost,pixabayKeyWorks,cacheDrop} from '@/lib/image-search';
+import {unsplashSearch,unsplashPhoto,unsplashImageHost,unsplashKeyWorks,unsplashTrackDownload} from '@/lib/unsplash';
 import {claimAiBudget,safeFailure} from '@/lib/security';
 import {customerArticleData,customerActivity,customerSharedRecord,supplierDelivery,protectCustomerResponse} from '@/lib/customer-privacy';
 import {geminiEnvironmentConfigured} from '@/lib/server';
@@ -1074,15 +1075,23 @@ if (p[0] === 'cart') {
     // Stock photos (owner 23.11.2026): Pixabay first when it is connected, Pexels when Pixabay has nothing (or is off).
     // Hebrew is turned into English first (lib/image-search.ts); `exact=1` searches the words exactly as given.
     if (p[0] === 'image-search' && method === 'GET') {
-        const [pix, pex] = await Promise.all([connection('pixabay'), connection('images')]);
-        const pixOn = !!(pix.enabled && pix.secret), pexOn = !!(pex.enabled && pex.secret);
-        assert(pixOn || pexOn, 'מאגר התמונות עדיין לא חובר. אפשר להעלות תמונה מהמכשיר.', 503);
+        const [pix, pex, uns] = await Promise.all([connection('pixabay'), connection('images'), connection('unsplash')]);
+        const pixOn = !!(pix.enabled && pix.secret), pexOn = !!(pex.enabled && pex.secret), unsOn = !!(uns.enabled && uns.secret);
+        assert(pixOn || pexOn || unsOn, 'מאגר התמונות עדיין לא חובר. אפשר להעלות תמונה מהמכשיר.', 503);
         const raw = maxText(query.get('query'), 200).trim();
         assert(raw, 'יש להזין נושא לחיפוש');
         const ai = await connection('ai').catch(() => ({} as Row));
         const english = query.get('exact') === '1' ? { query: raw.slice(0, 100), translated: false, via: 'none' } : await englishQuery(raw, ai.enabled && ai.secret ? async (prompt: string) => { await claimAiBudget(u, 'image_translate'); return (await aiJson(ai, prompt)).raw; } : null);
-        let photos: Row[] = [], source = pixOn ? 'pixabay' : 'pexels', pixabayError: unknown = null;
-        if (pixOn) { try { photos = await pixabaySearchBroad(pix.secret, english.query); } catch (e) { pixabayError = e; } }
+        let photos: Row[] = [], source = pixOn ? 'pixabay' : unsOn ? 'unsplash' : 'pexels', pixabayError: unknown = null;
+        // 02.12.2026: Unsplash runs side by side with Pixabay (one request each, both cached 24h). Results are
+        // interleaved so both libraries show; if one fails or is busy, the other one's photos still come back.
+        const [pixResult, unsResult] = await Promise.allSettled([pixOn ? pixabaySearchBroad(pix.secret, english.query) : Promise.resolve([] as Row[]), unsOn ? unsplashSearch(uns.secret, english.query) : Promise.resolve([] as Row[])]);
+        const pixPhotos: Row[] = pixResult.status === 'fulfilled' ? pixResult.value : [], unsPhotos: Row[] = unsResult.status === 'fulfilled' ? unsResult.value : [];
+        if (pixResult.status === 'rejected') pixabayError = pixResult.reason;
+        for (let i = 0; i < Math.max(pixPhotos.length, unsPhotos.length); i++) { if (unsPhotos[i]) photos.push(unsPhotos[i]); if (pixPhotos[i]) photos.push(pixPhotos[i]); }
+        photos = photos.slice(0, 36);
+        if (photos.length) { pixabayError = null; source = pixPhotos.length && unsPhotos.length ? 'mixed' : unsPhotos.length ? 'unsplash' : 'pixabay'; }
+        else if (unsResult.status === 'rejected' && !pixOn) pixabayError = unsResult.reason;
         if (!photos.length && pexOn) {
             const res = await externalFetch('https://api.pexels.com/v1/search?per_page=12&query=' + encodeURIComponent(english.query), { headers: { Authorization: pex.secret } });
             if (res.ok) { const payload: any = await res.json(); photos = (payload.photos || []).map((p: Row) => ({ id: p.id, source: 'pexels', url: p.url, photographer: p.photographer, src: p.src.medium, large: p.src.large })); source = 'pexels'; }
@@ -1092,7 +1101,7 @@ if (p[0] === 'cart') {
         // /api/image-thumb; the public copies on cdn.pixabay.com load straight in the browser.
         const viaUs = (v: string) => { try { return new URL(v).hostname === 'pixabay.com' ? '/api/image-thumb?src=' + encodeURIComponent(v) : v; } catch { return v; } };
         photos = photos.map(ph => ph.source === 'pixabay' ? { ...ph, src: viaUs(String(ph.src)), fallbacks: (Array.isArray(ph.fallbacks) ? ph.fallbacks : []).map((v: string) => viaUs(String(v))) } : ph);
-        return response({ photos, source: source || (pixOn ? 'pixabay' : 'pexels'), query: english.query, original: raw, translated: english.translated });
+        return response({ photos, source: source || (pixOn ? 'pixabay' : unsOn ? 'unsplash' : 'pexels'), query: english.query, original: raw, translated: english.translated });
     }
     if (p[0] === 'image-thumb' && method === 'GET') {
         const src = String(query.get('src') || '');
@@ -1105,6 +1114,29 @@ if (p[0] === 'cart') {
         return new Response(res.body, { headers: { 'Content-Type': type, 'Cache-Control': 'private, max-age=3600', 'X-Content-Type-Options': 'nosniff' } });
     }
     const importBody: Row | null = p[0] === 'image-import' && method === 'POST' ? await json(r) : null;
+    if (importBody?.source === 'unsplash') {
+        // The chosen Unsplash photo is copied into our storage (like Pixabay's), Unsplash is told about the download,
+        // and the credit names the photographer and Unsplash.
+        const c = await connection('unsplash');
+        assert(c.enabled && c.secret, 'חיבור Unsplash אינו פעיל', 503);
+        assert(env.BUCKET, 'האחסון אינו זמין', 503);
+        const id = String(importBody.photo_id || '');
+        const download = async (fresh: boolean) => { const { hit, cached } = await unsplashPhoto(c.secret, id, fresh); assert(unsplashImageHost(hit.full), 'מקור תמונה לא מורשה', 502); const res = await externalFetch(hit.full, {}); return { hit, cached, res }; };
+        let { hit, cached, res } = await download(false);
+        if (!res.ok && cached) { await cacheDrop('unsplash:id:' + id); ({ hit, res } = await download(true)); }
+        assert(res.ok, 'התמונה לא התקבלה', 502);
+        assert(Number(res.headers.get('Content-Length') || 0) <= 15 * 1024 * 1024, 'התמונה גדולה מדי');
+        const bytes = await res.arrayBuffer();
+        assert(bytes.byteLength <= 15 * 1024 * 1024, 'התמונה גדולה מדי');
+        const type = (res.headers.get('Content-Type') || 'image/jpeg').split(';')[0].trim();
+        assert(['image/jpeg', 'image/png', 'image/webp'].includes(type), 'סוג תמונה לא נתמך');
+        await unsplashTrackDownload(c.secret, hit);
+        const fileId = uid(), key = u.id + '/' + fileId;
+        await env.BUCKET.put(key, bytes, { httpMetadata: { contentType: type } });
+        await stmt('INSERT INTO files(id,user_id,name,type,size,key,created) VALUES (?,?,?,?,?,?,?)', fileId, u.id, 'Unsplash-' + id + (type === 'image/png' ? '.png' : type === 'image/webp' ? '.webp' : '.jpg'), type, bytes.byteLength, key, now()).run();
+        await audit(u, fileId, 'נבחרה תמונה מ-Unsplash', { photo_id: id, photographer: hit.user, url: hit.url, source: 'Unsplash' });
+        return response({ id: fileId, credit: 'צילום: ' + hit.user + ' · מקור: Unsplash', credit_url: hit.url, source: 'Unsplash', photographer: hit.user });
+    }
     if (importBody?.source === 'pixabay') {
         // Pixabay forbids lasting links to its images: the chosen one is copied into our storage, with its source and photographer.
         const c = await connection('pixabay');
@@ -1459,7 +1491,7 @@ if (p[0] === 'cart') {
         }
         if (p[1] === 'settings') {
             if (method === 'GET') {
-                const keys = ['ai', 'wordpress', 'payments', 'invoices', 'email', 'whatsapp', 'images', 'pixabay'];
+                const keys = ['ai', 'wordpress', 'payments', 'invoices', 'email', 'whatsapp', 'images', 'pixabay', 'unsplash'];
                 const connections: Row = {};
                 const stored = await settingsByKey([...keys.map(k => 'integration_' + k), 'vat', 'brand'], { ...Object.fromEntries(keys.map(k => ['integration_' + k, {}])), vat: 18, brand: 'פוסטפלואו' });
                 for (const k of keys) {
@@ -1490,7 +1522,7 @@ if (p[0] === 'cart') {
         }
         if (p[1] === 'integration' && p[2]) {
             const key = p[2];
-            assert(['ai', 'wordpress', 'payments', 'invoices', 'email', 'whatsapp', 'images', 'pixabay'].includes(key), 'חיבור אינו נתמך');
+            assert(['ai', 'wordpress', 'payments', 'invoices', 'email', 'whatsapp', 'images', 'pixabay', 'unsplash'].includes(key), 'חיבור אינו נתמך');
             if(p[3]==='models'){
                 assert(key==='ai'&&method==='POST','פעולה אינה נתמכת',405);
                 const b=await json(r),prev=await setting('integration_ai',{});
@@ -1551,6 +1583,7 @@ if (p[0] === 'cart') {
                     if(c.provider==='gemini'){const modelInfo:any=await res.json();assert(modelInfo.supportedGenerationMethods?.includes('generateContent'),'מודל Gemini שנבחר אינו תומך בכתיבת תוכן',502);}
                     return response({ ok: true });
                 }
+                if (key === 'unsplash') { assert(await unsplashKeyWorks(c.secret), 'מפתח Unsplash לא אומת', 502); return response({ ok: true }); }
                 if (key === 'pixabay') {
                     assert(await pixabayKeyWorks(c.secret), 'מפתח Pixabay לא אומת', 502);
                     return response({ ok: true });

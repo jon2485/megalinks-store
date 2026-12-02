@@ -2913,3 +2913,9 @@ Owner: "הגיע אבל לא מיושר לעברית. והתמונה עצמה ל
 ## 02.12.2026: מסך אישור התנאים, כרטיסי הסימון בעיצוב מינימלי (אפשרות א)
 - הבעלים בחר אפשרות א מתוך ההדמיה (`/mnt/project-files/terms-checkboxes/`): שתי שורות עם קו דק ביניהן, תיבת סימון מרובעת בכחול כהה לפני הטקסט, בלי אייקונים ובלי כחול/כתום.
 - **קבצים:** `scripts/google-signup-pages.mjs` בלבד (CSS של `.check`/`.box` והסרת האייקונים). הנוסח, הטופס וההתנהגות לא השתנו. בדיקת `tests/railway-gateway-signup.mjs` עוברת.
+
+## 02.12.2026: Unsplash next to Pixabay, Pixabay 429 handling, delete unsent mails
+- **Delete unsent mails (a08faea):** mailing page "מחיקה" for blocked/failed mails only; DELETE admin/mail/<id>, audit "הודעת דיוור נמחקה לפני שליחה". tests/admin-mail-delete.mjs (18). Live on prod; the 8 old daily summaries were deleted (owner).
+- **Pixabay 429 (232e4ea):** owner saw "עמוס" on Staging after 2 searches 7s apart (real Pixabay 429 in the logs). Now waits X-RateLimit-Reset (max 6s) before the one retry, logs the counters, client shows a calm blue note and retries up to twice.
+- **Unsplash (connection `unsplash`, env `UNSPLASH_ACCESS_KEY`, default encrypted on server):** lib/unsplash.ts. Search runs Pixabay and Unsplash side by side (Promise.allSettled), results interleaved (Unsplash first), max 36; one failing/busy still returns the other's photos. Previews hotlinked from images.unsplash.com; picking copies the photo to R2, calls download_location, credit "צילום: X · מקור: Unsplash" with UTM links. Cached 24h. Test button. tests/unsplash-search.mjs (18).
+- **Unsplash limits:** demo app 50 requests/hour; production 1,000/hour after Unsplash reviews the app (apply from the app page once it works on the live site).

@@ -17,7 +17,7 @@ function Thumb({p}:{p:Row}){
  if(i>=list.length)return <span className="isx-noimg" aria-hidden="true"><ImageOff size={22}/></span>;
  return <img key={list[i]} src={list[i]} alt="" loading="lazy" referrerPolicy="no-referrer" onError={()=>setI(n=>n+1)}/>;
 }
-const SOURCES:Record<string,[string,string]>={pixabay:['Pixabay','https://pixabay.com/'],pexels:['Pexels','https://www.pexels.com/']};
+const SOURCES:Record<string,[string,string]>={pixabay:['Pixabay','https://pixabay.com/'],pexels:['Pexels','https://www.pexels.com/'],unsplash:['Unsplash','https://unsplash.com/?utm_source=megalinks&utm_medium=referral']};
 
 // Owner 27.11.2026: searching and picking load only inside this panel (its own skeleton and "שומר…"), never the
 // whole page, so both calls run in the background.
@@ -53,7 +53,7 @@ export function ImageSearch({onSelected}:{onSelected:(file:Row)=>void}){
    <button type="submit" className="isx-go is-small" disabled={busy||!term.trim()}>חיפוש</button>
    <button type="button" className="isx-x" aria-label="ביטול השינוי" onClick={()=>setEditing(false)}><X size={16} aria-hidden="true"/></button>
   </form>}
-  {waiting&&!error&&<p className="isx-wait" role="status"><Loader2 size={16} className="isx-spin" aria-hidden="true"/>Pixabay מגביל את קצב החיפושים. התוצאות יגיעו בעוד כמה שניות…</p>}
+  {waiting&&!error&&<p className="isx-wait" role="status"><Loader2 size={16} className="isx-spin" aria-hidden="true"/>מאגר התמונות מגביל את קצב החיפושים. התוצאות יגיעו בעוד כמה שניות…</p>}
   {error&&<p className="isx-error" role="alert">{error}</p>}
   {busy&&!result&&<ul className="isx-grid" aria-hidden="true">{Array.from({length:6},(_,i)=><li key={i}><span className="isx-skel"/></li>)}</ul>}
   {result&&(result.photos.length?<ul className={'isx-grid'+(busy?' is-dim':'')} aria-label="תוצאות החיפוש">{result.photos.map(p=>{const key=p.source+':'+p.id,saving=picking===key;return <li key={key}>
@@ -61,8 +61,8 @@ export function ImageSearch({onSelected}:{onSelected:(file:Row)=>void}){
     <Thumb p={p}/>
     {saving&&<span className="isx-saving"><Loader2 size={18} className="isx-spin" aria-hidden="true"/>שומר…</span>}
    </button>
-   <small className="isx-by">צילום: <bdi>{p.photographer}</bdi></small>
+   <small className="isx-by">צילום: {p.source==='unsplash'&&p.photographer_url?<a href={p.photographer_url} target="_blank" rel="noreferrer"><bdi>{p.photographer}</bdi></a>:<bdi>{p.photographer}</bdi>}{p.source==='unsplash'&&<> · <a href={SOURCES.unsplash[1]} target="_blank" rel="noreferrer">Unsplash</a></>}</small>
   </li>;})}</ul>:<div className="isx-empty" role="status"><ImageOff size={22} aria-hidden="true"/><p>לא נמצאו תמונות ל<bdi dir="auto">"{result.query}"</bdi>. נסו מילה אחרת או כללית יותר.</p></div>)}
-  {result&&<p className="isx-src">תמונות מ-<a href={sourceUrl} target="_blank" rel="noreferrer">{sourceName}</a>{result.photos.length?' · לחיצה על תמונה שומרת אותה לכתבה':''}</p>}
+  {result&&<p className="isx-src">תמונות מ-{result.source==='mixed'?<><a href={SOURCES.unsplash[1]} target="_blank" rel="noreferrer">Unsplash</a> ו-<a href={SOURCES.pixabay[1]} target="_blank" rel="noreferrer">Pixabay</a></>:<a href={sourceUrl} target="_blank" rel="noreferrer">{sourceName}</a>}{result.photos.length?' · לחיצה על תמונה שומרת אותה לכתבה':''}</p>}
  </div>;
 }

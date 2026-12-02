@@ -6,7 +6,7 @@ import {AI_PROVIDERS,ANTHROPIC_DEFAULT_MODEL,ANTHROPIC_MODEL_FORMAT_ERROR,aiProv
 
 export function integrationEnvironmentName(key:string,provider?:string) {
     if(key==='ai')return ({anthropic:'ANTHROPIC_API_KEY',gemini:'GEMINI_API_KEY',openai:'OPENAI_API_KEY',groq:'GROQ_API_KEY',grok:'XAI_API_KEY'} as Row)[provider||'anthropic']||'';
-    return ({email:'POSTFLOW_EMAIL_SECRET',wordpress:'POSTFLOW_WORDPRESS_PASSWORD',payments:'POSTFLOW_PAYMENTS_SECRET',invoices:'POSTFLOW_GREENINVOICE_SECRET',whatsapp:'POSTFLOW_WHATSAPP_SECRET',images:'PEXELS_API_KEY',pixabay:'PIXABAY_API_KEY'} as Row)[key]||'';
+    return ({email:'POSTFLOW_EMAIL_SECRET',wordpress:'POSTFLOW_WORDPRESS_PASSWORD',payments:'POSTFLOW_PAYMENTS_SECRET',invoices:'POSTFLOW_GREENINVOICE_SECRET',whatsapp:'POSTFLOW_WHATSAPP_SECRET',images:'PEXELS_API_KEY',pixabay:'PIXABAY_API_KEY',unsplash:'UNSPLASH_ACCESS_KEY'} as Row)[key]||'';
 }
 export function integrationEnvironmentSecret(key:string,provider?:string) {
     const name=integrationEnvironmentName(key,provider);return name?String((env as any)[name]||'').trim():'';
