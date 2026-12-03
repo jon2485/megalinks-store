@@ -6,6 +6,7 @@
 - הוחלט: הבעלים בחר Heebo. Gmail ו-Outlook לווינדוס לא טוענים גופני רשת, ולכן הגיבוי הוא הגופן של המכשיר (אפל: הגופן העברי של המערכת, ווינדוס: Segoe UI, אנדרואיד: Noto Sans Hebrew), ורק בסוף Arial. קודם הגיבוי היה Arial ישר.
 - קבצים: lib/mail-design.ts (F), lib/mail-template.ts (font), lib/price-quotes.ts (F של מייל ההצעה), lib/supplier-issue-mail.ts (משתמש ב-F), tests/price-quotes.mjs.
 - דוגמאות: /mnt/project-files/email-fonts/.
+- 03.12 תיקון: ב-Gmail בווינדוס כותרות ומחירים יצאו בגופן אחר. הסיבה: משקל 800 ומעלה מתורגם ל-Segoe UI Black ול-Arial Black, שאין בהם עברית. כל המשקלים במיילים עכשיו עד 700 (נבדק במדידה בדפדפן של הבעלים).
 - tests/mail-file-recall.mjs נכשל גם לפני השינוי (לא קשור).
 - הענף הזמני claude/email-font-preview נדחף ל-GitHub (קבצי בדיקה בלבד, Actions לא רץ). אין הרשאה למחוק דרך הפרוקסי: הבעלים צריך למחוק אותו.
 
