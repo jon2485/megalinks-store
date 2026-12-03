@@ -52,7 +52,7 @@ const leak=/cost|profit|supplier|sup-secret|620|260|300|messages|העלות|רו
 assert(!leak.test(JSON.stringify(view)),'the customer JSON must not carry cost, profit, supplier or the chat');
 const html=m.quoteMailHtml(view,'דני','https://app.example',false);
 assert(!leak.test(html.replace(/#[0-9a-f]{6}/gi,'').replace(/font-weight:\d+|font-size:\d+px|padding:[^;"]+|max-width:\d+px|border-radius:\d+px|line-height:[\d.]+/g,'')),'the e-mail must not carry cost, profit or supplier');
-for(const text of ['הצעת מחיר מס׳ 1042','run-shop.example','אתר א','https://a.example','₪1,000','₪850','₪1,240','₪1,450','₪210','-15%','-14%','בתוקף עד','https://app.example/catalog?quote=q1'])assert(html.includes(text),'e-mail misses '+text);
+for(const text of ['הצעת מחיר מס׳ 1042','run-shop.example','אתר א','https://a.example','₪1,000','₪850','₪1,240','₪1,450','₪210','-15%','(14%)','בתוקף עד','https://app.example/catalog?quote=q1'])assert(html.includes(text),'e-mail misses '+text);
 assert(m.quoteMailHtml(view,'דני','https://app.example',true).includes('בתוקף לעוד 24 שעות'));
 // design A (owner 29.11.2026): the site font with a safe fallback, the dark logo, no text smaller than 13px
 {const sizes=[...new Set(html.match(/font-size:\d+px/g))].map(s=>Number(s.match(/\d+/)[0])).filter(n=>n>0);assert(Math.min(...sizes)>=13,'no tiny text');assert(html.includes('Heebo,system-ui'));assert(html.includes('https://app.example/brand/megalinks-logo-dark.png'));assert(html.includes('https://app.example/brand/heebo-variable.ttf'));}
