@@ -40,6 +40,9 @@ function loginPage(returnTo,error='',email='',production=false,google=false) {
 // A supplier's personal link from the article e-mail (owner 30.11.2026: the "send the published link" button sent a
 // signed-out supplier to the sign-in page). The page and its token API calls (read, send the link / ask for fixes) pass
 // without a session (the built files are already open with sign-up); the app checks the token itself and gives no identity.
+// The unsubscribe link of a customer e-mail (owner 03.12.2026): its personal token is the key. GET shows the page, POST
+// makes the change; Gmail's one-click button posts it from Google's servers with no Origin header.
+export const unsubscribePath=(pathname,method)=>['GET','HEAD','POST'].includes(method)&&/^\/api\/unsubscribe\/[\w%-]{1,120}\/(?:articles|quotes|support)\/[0-9a-f]{64}$/.test(pathname);
 export const supplierTokenPath=(pathname,method)=>{
   if(['GET','HEAD'].includes(method)&&/^\/supplier(?:-invoice)?\/[\w-]{20,120}$/.test(pathname))return true;
   return ['GET','HEAD','POST'].includes(method)&&/^\/api\/supplier(?:-invoice)?\/[\w-]{20,120}$/.test(pathname);
@@ -368,7 +371,8 @@ export function createStagingGateway({accounts,sessionSecret,origin,upstreamPort
       // browser, so only POST /api/payplus/callback from PayPlus's user-agent passes to the app, which checks the hash with
       // the secret key and looks the transaction up again at PayPlus before anything is marked paid.
       const payplusCallback=url.pathname==='/api/payplus/callback'&&req.method==='POST'&&!url.search&&String(req.headers['user-agent']||'').trim()==='PayPlus';
-      if(!payplusCallback&&!['GET','HEAD','OPTIONS'].includes(req.method)&&(req.headers.origin!==publicOrigin||req.headers['sec-fetch-site']==='cross-site'))return finish(403,'הבקשה אינה מורשית.');
+      const oneClick=req.method==='POST'&&!req.headers.origin&&!url.search&&unsubscribePath(url.pathname,req.method);
+      if(!payplusCallback&&!oneClick&&!['GET','HEAD','OPTIONS'].includes(req.method)&&(req.headers.origin!==publicOrigin||req.headers['sec-fetch-site']==='cross-site'))return finish(403,'הבקשה אינה מורשית.');
       const session=cookieSession(req);
       if(url.pathname==='/signout-with-chatgpt'){
         if(req.headers['sec-fetch-site']==='cross-site')return finish(403,'הבקשה אינה מורשית.');
@@ -400,7 +404,7 @@ export function createStagingGateway({accounts,sessionSecret,origin,upstreamPort
         // X-Real-IP is set by Railway's edge. The socket address is shared between visitors, so it is not used here.
         if(!guestAllowed(String(req.headers['x-real-ip']||'').slice(0,64)))return finish(429,JSON.stringify({error:'יותר מדי בקשות.'}),{'Content-Type':'application/json','Retry-After':'60'});
       }
-      const open=payplusCallback||guestCount||!session&&(['GET','HEAD'].includes(req.method)&&!url.search&&publicMailPath(url.pathname)||!url.search&&supplierTokenPath(url.pathname,req.method)||signup&&['GET','HEAD'].includes(req.method)&&signupPublicPath(url.pathname)||exportAllowed(req,url.pathname));
+      const open=payplusCallback||guestCount||!session&&(['GET','HEAD'].includes(req.method)&&!url.search&&publicMailPath(url.pathname)||!url.search&&supplierTokenPath(url.pathname,req.method)||!url.search&&unsubscribePath(url.pathname,req.method)||signup&&['GET','HEAD'].includes(req.method)&&signupPublicPath(url.pathname)||exportAllowed(req,url.pathname));
       if(!session&&!open){
         if(url.pathname.startsWith('/api/')||url.pathname==='/mcp')return finish(401,JSON.stringify({error:'יש להתחבר כדי להמשיך'}),{'Content-Type':'application/json'});
         return finish(303,'',{Location:'/signin-with-chatgpt?return_to='+encodeURIComponent(safeReturn(url.pathname+url.search))});

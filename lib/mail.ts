@@ -1,5 +1,6 @@
 import { env } from 'cloudflare:workers';
 import {emailList} from './catalog-fields';
+import {applyMailPrefs} from './mail-prefs';
 import { one, all, stmt, now, connection, externalFetch, parse, ApiError, mapIn } from './server';
 import { articleDocx } from './delivery-docx';
 import { articleFileName,articleImageFileName,mailFileUrlName } from './article-file-name';
@@ -93,7 +94,7 @@ export function resendMessage(payload:Row,c:Row){const test=String(c.test_to||''
   ...(String(c.reply_to||'').trim()?{reply_to:String(c.reply_to).trim()}:{}),
   ...(Array.isArray(payload.attachments)&&payload.attachments.length?{attachments:payload.attachments.map((a:Row)=>({filename:a.filename,content:a.content_base64}))}:{})};}
 const resendFailure=(status:number)=>status===401?'Resend דחה את המפתח. בדקו את מפתח ה-API בחיבור הדוא״ל.':status===403?'Resend חסם את השליחה: בלי דומיין מאומת אפשר לשלוח רק לכתובת שאיתה נרשמתם. מלאו "כתובת לבדיקה" או אמתו דומיין.':status===422?'Resend דחה את פרטי המייל (בדרך כלל כתובת השולח). בדקו את כתובת השולח בחיבור.':status===429?'Resend הגביל את קצב השליחה. נסו שוב בעוד דקה.':'Resend החזיר '+status;
-export async function sendQueuedMail(id:string){const job=parse(await one('SELECT * FROM jobs WHERE id=? AND kind=?',id,'email'));if(!job||['succeeded','demo','writing'].includes(job.status))return job;
+export async function sendQueuedMail(id:string){const job=parse(await one('SELECT * FROM jobs WHERE id=? AND kind=?',id,'email'));if(!job||['succeeded','demo','writing','unsubscribed'].includes(job.status))return job;
  const c=await connection('email');if(job.demo){await stmt("UPDATE jobs SET status='demo',updated=? WHERE id=?",now(),id).run();return {status:'demo'};}
  if(!c.enabled||!c.url||!c.secret){await stmt("UPDATE jobs SET status='blocked',updated=? WHERE id=?",now(),id).run();return {status:'blocked'};}
  const claim=await stmt("UPDATE jobs SET status='writing',updated=? WHERE id=? AND status IN ('requested','blocked','failed')",now(),id).run();if(!claim.meta.changes)return {status:'writing'};
@@ -150,6 +151,9 @@ export async function sendQueuedMail(id:string){const job=parse(await one('SELEC
    payload.html=job.html?withMailFiles(String(job.html),links):brandedEmailHtml({subject:String(job.subject||''),text:String(job.text||''),button:job.button,origin,files:links});
    const fileText=mailFilesText(links.filter(l=>l.url));if(fileText)payload.text=[payload.text,fileText].filter(Boolean).join('\n\n');
   }
+  // E-mail preferences (owner 03.12.2026): a kind the customer turned off is not sent; the rest get the footer line
+  // (and, when it can be turned off, the one-click unsubscribe headers).
+  if((await applyMailPrefs(id,job.to,origin,payload)).skip){await stmt("UPDATE jobs SET status='unsubscribed',updated=? WHERE id=?",now(),id).run();return {status:'unsubscribed'};}
   const resend=c.provider==='resend';
   payload.sender=mailSenderKind(id,job.to,await adminEmailSet());
   const res=await externalFetch(resend?RESEND_URL:c.url,{method:'POST',headers:{Authorization:'Bearer '+c.secret,'Content-Type':'application/json','Idempotency-Key':id},body:JSON.stringify(resend?resendMessage(payload,c):{...payload,thread:undefined})});

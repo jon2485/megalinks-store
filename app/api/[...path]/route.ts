@@ -48,6 +48,7 @@ import {orderTrash} from '@/lib/order-trash';
 import {liveOrderSql} from '@/lib/order-trash-sql';
 import {assertAgency,agencyCustomers,agencyCustomer,saveAgencyCustomer,agencyCustomerArticles,agencyPublications,agencyUsedSites,importUsedSites,removeUsedSite,setUsedMode,usedSitesOf,usedSiteHitIn,agencyOverview,agencyTasks,adminAgencyView,agencyLinks,agencyNotes,addAgencyNote,changeAgencyNote,agencySettings,saveAgencySettings,agencyCalendar} from '@/lib/agency';
 import {marketingStatus,setMarketing,marketingList,marketingCsv,marketingRemove} from '@/lib/marketing-consent';
+import {MAIL_KINDS,mailPrefs,setMailPrefs,userByMailToken,unsubscribePage} from '@/lib/mail-prefs';
 import {requireUnusedReference} from '@/lib/payment-reference';
 import {adminControlCenter,reviewPriceChange} from '@/lib/admin-control-center';
 import {adminToday,addReminder,finishReminder,deleteReminder,approveLossHold} from '@/lib/admin-today';
@@ -392,6 +393,18 @@ async function handle(r: Request,access:ResponseAccess) {
     }
     // PayPlus calls here after a charge (owner 27.11.2026): signature and a fresh look-up at PayPlus, then the same flow.
     if (p[0] === 'payplus' && p[1] === 'callback' && method === 'POST') { const b = await payplusCallbackEvent(r); return b ? await applyPaymentEvent(b, r) : response({ ok: true, ignored: true }); }
+    // E-mail preferences (owner 03.12.2026): the unsubscribe link of a mail. Its personal token is the key, so no sign-in.
+    // GET shows the page (and the page posts back); POST makes the change. Gmail's one-click button posts the body
+    // "List-Unsubscribe=One-Click"; the page posts do=off / do=on.
+    if (p[0] === 'unsubscribe' && p[1] && p[2] && p[3] && !p[4] && ['GET','POST'].includes(method)) {
+        const kind = MAIL_KINDS.find(k => k === p[2]), target = kind ? await userByMailToken(decodeURIComponent(p[1]), p[3]) : null, base = new URL(r.url).origin, action = new URL(r.url).pathname;
+        const page = (state: 'confirm'|'done'|'undone'|'invalid', status = 200) => new Response(unsubscribePage({ state, kind, origin: base, action }), { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex', 'Content-Security-Policy': "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'sha256-YN8ofBZKEkRI6PvsgtRYSsMI/feRBhgfHL+HevHdSPQ='; form-action 'self'; base-uri 'none'; frame-ancestors 'none'" } });
+        if (!kind || !target) return page('invalid', 404);
+        if (method === 'GET') return page((await mailPrefs(target.id))[kind] ? 'confirm' : 'done');
+        const raw = (await r.text()).slice(0, 2000), form = new URLSearchParams(raw), on = form.get('do') === 'on';
+        await setMailPrefs(target, { [kind]: on }, 'link');
+        return form.has('List-Unsubscribe') ? response({ ok: true }) : page(on ? 'undone' : 'done');
+    }
     // A file from an email: the address carries the personal token of that message, so no sign-in is needed.
     if (p[0] === 'mail-file' && p[1] && method === 'GET') { const file = await mailFileByToken(p[1], Number(p[2])); assert(file, 'הקובץ אינו זמין. ייתכן שתוקף הקישור פג.', 404); return new Response(file.bytes as BodyInit, { headers: { 'Content-Type': file.content_type || 'application/octet-stream', 'Content-Disposition': "attachment; filename*=UTF-8''" + encodeURIComponent(file.filename), 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'", 'X-Robots-Tag': 'noindex' } }); }
     if (p[0] === 'supplier-invoice' && p[1]) return response(await supplierInvoiceRoute(r, p[1], method));
@@ -539,6 +552,10 @@ async function handle(r: Request,access:ResponseAccess) {
             if (p[4] === 'remove' && method === 'POST') { const b = await json(r); return response(await removeUsedSite(u, p[2], String(b.domain || ''), String(b.path || ''))); }
         }
         assert(false, 'הבקשה אינה נתמכת', 404);
+    }
+    if (p[0] === 'me' && p[1] === 'mail-prefs' && !p[2]) {
+        if (method === 'GET') return response({ prefs: await mailPrefs(u.id) });
+        if (method === 'PATCH') { const b = await json(r); return response({ ok: true, prefs: await setMailPrefs(u, b.prefs || {}, 'account') }); }
     }
     if (p[0] === 'me' && p[1] === 'marketing' && method === 'PATCH') {
         const b = await json(r); assert(typeof b.subscribed === 'boolean', 'בקשה לא תקינה');

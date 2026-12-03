@@ -1,0 +1,22 @@
+/* "פרטי החשבון": two tabs inside the card and the e-mail preferences tab (mockup approved 03.12.2026). The switch rows
+   reuse the newsletter row (.account-marketing in globals.css). */
+.ep-tabs{display:flex;gap:8px;margin:20px 0 22px;padding:5px;border-radius:14px;background:#f2f6fb;box-shadow:inset 0 0 0 1px #0b285012}
+.ep-tabs button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:10px;font-size:15px;font-weight:700;color:#3c5670;background:transparent;font-family:inherit;cursor:pointer}
+.ep-tabs button[aria-selected=true]{background:#fff;color:#1467cf;box-shadow:0 2px 6px -2px #0b285033}
+.ep-tabs button:focus-visible{outline:3px solid #079caa;outline-offset:2px}
+.ep-intro{font-size:15px;color:#3c5670;line-height:1.7;margin:0 0 18px}
+.ep-h{font-size:17px!important;font-weight:700;color:#0b1b2f;margin:0 0 10px}
+.ep-list{display:flex;flex-direction:column;gap:10px}
+.ep-list .account-marketing{margin:0}
+.ep-list .account-marketing:not([data-green]) .account-marketing-text small{color:#5b6b82}
+.ep-loading{display:flex;align-items:center;gap:8px;color:#5b6b82;font-size:14px;margin:6px 0 10px}
+.ep-off{display:block;margin:12px 0 28px auto;margin-inline-start:0;background:transparent;border:0;color:#1467cf;font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:3px;padding:4px 0;cursor:pointer;font-family:inherit}
+.ep-off:disabled{color:#9aa8b8;cursor:default;text-decoration:none}
+.ep-note{font-size:13.5px;color:#5b6b82;line-height:1.6;margin:-4px 0 12px}
+.ep-always{list-style:none;margin:0;padding:0;border-radius:16px;box-shadow:inset 0 0 0 1px #0b285014;overflow:hidden}
+.ep-always li{display:flex;align-items:center;gap:12px;padding:12px 18px;border-top:1px solid #e8eef5;font-size:14.5px;color:#203c56}
+.ep-always li:first-child{border-top:0}
+.ep-always li>svg{color:#5b6b82;flex:none}
+.ep-always li span{flex:1;min-width:0}
+.ep-always em{font-style:normal;display:flex;align-items:center;gap:5px;font-size:12.5px;color:#5b6b82;white-space:nowrap}
+@media(max-width:760px){.ep-tabs{margin:16px 0 18px}.ep-tabs button{font-size:13.5px;gap:5px;padding:0 6px}.ep-tabs button svg{display:none}.ep-always li{padding:12px 14px}}

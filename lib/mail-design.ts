@@ -23,7 +23,7 @@ const balance='text-wrap:balance;';
 // The brand line breaks only between its two halves (on phones each half is its own line), never inside one.
 const nb=(x:string)=>`<span style="white-space:nowrap">${x}</span>`;
 const sep='<span class="ml-sep"> · </span>';
-const BRAND=`<span class="ml-half">${nb('מגה לינקס · בניית קישורים חיצוניים')}</span>${sep}<span class="ml-half">${nb('כתיבת תוכן · כתבות יח״צ')}</span>`;
+export const BRAND=`<span class="ml-half">${nb('מגה לינקס · בניית קישורים חיצוניים')}</span>${sep}<span class="ml-half">${nb('כתיבת תוכן · כתבות יח״צ')}</span>`;
 // A short quoted phrase ("שליחה לפרסום") never splits across lines.
 // Only the text between tags is touched, never an attribute.
 const keepQuotes=(html:string)=>html.split(/(<[^>]*>)/).map((part,i)=>i%2?part:part.replace(/(&quot;|")([^"&<]{1,28})(&quot;|")/g,m=>nb(m))).join('');

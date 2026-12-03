@@ -23,6 +23,7 @@ const LOOK:Record<string,{label:string;state:string;row?:string}>={
  failed:{label:'שליחה נכשלה',state:'late',row:'is-late'},
  succeeded:{label:'נמסר לשירות הדיוור',state:'on'},
  demo:{label:'הדגמה',state:'off'},
+ unsubscribed:{label:'לא נשלח: הלקוח כיבה מיילים מסוג זה',state:'off'},
  writing:{label:'בשליחה',state:'work'},
 };
 const look=(s:string)=>LOOK[s]||{label:'ממתין',state:'wait',row:'is-wait'};
