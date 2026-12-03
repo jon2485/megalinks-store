@@ -1,0 +1,34 @@
+name: email-font-preview
+on: [push]
+permissions:
+  contents: write
+jobs:
+  render:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {runner: windows-latest, os: windows}
+          - {runner: macos-latest, os: mac}
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 20}
+      - run: npm i playwright@1.49.1
+      - if: matrix.os == 'mac'
+        run: npx playwright install webkit
+      - run: node render.js ${{ matrix.os }}
+      - if: matrix.os == 'mac'
+        run: system_profiler SPFontsDataType 2>/dev/null | grep -i -E "Full Name: .*(hebrew|SF )" | sort -u | head -20 || true
+      - if: matrix.os == 'windows'
+        shell: pwsh
+        run: Get-ChildItem C:\Windows\Fonts | Where-Object Name -match 'segoe' | Select-Object -First 10 Name
+      - name: commit shots
+        shell: bash
+        run: |
+          git config user.name preview-bot
+          git config user.email preview-bot@users.noreply.github.com
+          git add shots
+          git commit -m "shots ${{ matrix.os }} [skip ci]"
+          for i in 1 2 3 4 5; do git pull --rebase && git push && break; sleep 5; done
