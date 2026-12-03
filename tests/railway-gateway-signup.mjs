@@ -45,7 +45,7 @@ try{
   r=await req('/__staging/email');check((await r.text()).includes('type="password"'),'e-mail page has the password form');
   // anonymous visitors: public pages and reading only, with no identity
   for(const p of ['/catalog','/terms','/privacy','/brand/heebo-variable.ttf','/brand/megalinks-logo-dark.png','/api/catalog?q=x']){r=await req(p,{headers:{'oai-authenticated-user-id':'fixture-owner','oai-authenticated-user-email':'owner@gmail.com'}});const seen=await r.json();check(r.status===200&&!seen.headers['oai-authenticated-user-id']&&!seen.headers.cookie,'anonymous read of '+p+' carries no identity');}
-  for(const p of ['/admin','/cart','/purchased','/mcp'])check((await req(p)).status===303||(await req(p)).status===401,'private page stays locked: '+p);
+  for(const p of ['/admin','/checkout','/purchased','/mcp'])check((await req(p)).status===303||(await req(p)).status===401,'private page stays locked: '+p);
   r=await req('/api/cart',{method:'POST',headers:{Origin:origin},body:'{}'});check(r.status===401,'anonymous writes stay locked');
   // a supplier's personal link (owner 30.11.2026): the page and its token API open without signing in, nothing else does
   const tok='1c51d03e-ac7e-4171-9644-f6e98e8e7240712cb826-2e8c-450f-ada2-5f2e7e6ea07b';
@@ -53,6 +53,7 @@ try{
   r=await req('/api/supplier/'+tok,{method:'POST',headers:{Origin:origin},body:'{}'});check(r.status!==303&&r.status!==401,'supplier can send the published link signed out');
   check(supplierTokenPath('/supplier-invoice/'+tok,'GET')&&!supplierTokenPath('/supplier/x','GET')&&!supplierTokenPath('/supplier-workspace','GET')&&!supplierTokenPath('/api/supplier/'+tok+'/x','POST')&&!supplierTokenPath('/supplier/'+tok,'POST'),'supplier token paths are exact');
   check(!signupPublicPath('/admin')&&!signupPublicPath('/catalogx')&&signupPublicPath('/knowledge/a-b'),'public path list is exact');
+  check(signupPublicPath('/cart')&&!signupPublicPath('/checkout')&&!signupPublicPath('/cartx'),'signed-out cart page opens, payment does not (owner 03.12.2026)');
   check(signupPublicPath('/homepage/scrollcraft.js')&&signupPublicPath('/homepage/logos/g1.png')&&!signupPublicPath('/homepage')&&!signupPublicPath('/homepagex/a.js'),'home page files are readable without signing in');
   // new person: terms first, nothing opened before accepting
   r=await google('dana@gmail.com');check(r.status===303&&r.headers.get('location')==='/__staging/google/terms','new person goes to the terms step');
@@ -76,7 +77,7 @@ try{
   // returning person who signed up: straight in
   r=await google('dana@gmail.com');check(r.status===303&&r.headers.get('location')==='/catalog'&&cookieOf(r,SESSION),'returning person enters without the terms step');
   // logout
-  const c=cookieOf(r,SESSION);r=await req('/signout-with-chatgpt',{headers:{Cookie:c}});r=await req('/api/me',{headers:{Cookie:c}});d=await r.json();check(!d.headers['oai-authenticated-user-id'],'logout ends a Google session');r=await req('/cart',{headers:{Cookie:c}});check(r.status===303,'logged-out person is sent to sign in');
+  const c=cookieOf(r,SESSION);r=await req('/signout-with-chatgpt',{headers:{Cookie:c}});r=await req('/api/me',{headers:{Cookie:c}});d=await r.json();check(!d.headers['oai-authenticated-user-id'],'logout ends a Google session');r=await req('/checkout',{headers:{Cookie:c}});check(r.status===303,'logged-out person is sent to sign in');
   // unverified or non-Google address: refused, nothing asked of the app
   const before=calls.length;claims={};r=await google('mallory@example.test');check(r.status===403&&calls.length===before,'unverified address never reaches account opening');
   // Signed-out page views (owner 28.11.2026): the one write that passes without signing in, with caps.

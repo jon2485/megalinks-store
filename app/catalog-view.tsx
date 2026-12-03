@@ -3,6 +3,7 @@ import './account-navigation-refinements.css';
 import {SiteMatchButton} from './site-match';
 import {QuotePrompt} from './quote-prompt';
 
+import {readCatalogState,saveCatalogState} from '@/lib/guest-cart';
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ExternalLink, ArrowLeft, ArrowDownUp, ChevronDown, ChevronLeft, ChevronRight, Download, ShoppingCart, Pencil, Globe, Heart, MessageSquareText, Plus, Search, SlidersHorizontal, Tag, Wallet, ListFilter, RotateCcw, X, Check, Newspaper, Monitor, BriefcaseBusiness, House, Plane, HeartPulse, Gamepad2, Utensils, LayoutGrid, ClipboardPaste, Info, CircleAlert, Link2, FileText, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -160,6 +161,21 @@ export default function PremiumCatalog({ ctx, search, onSearch, loading = false 
     const categoryPanel=useRef<HTMLDivElement>(null);
     const [selectedCategories, setSelectedCategories] = useState<string[]>([]), [draftCategories, setDraftCategories] = useState<string[]>([]), [categoryOpen, setCategoryOpen] = useState(false);
     const [filter, setFilter] = useState('all'), [sort, setSort] = useState('rec'), [maxPrice, setMaxPrice] = useState(''), [minDR, setMinDR] = useState(''), [page, setPage] = useState(1), [advanced, setAdvanced] = useState(false);
+    // Owner 03.12.2026: the chosen categories, filter and sort stay for this tab (lib/guest-cart.ts), like the search,
+    // so coming back from signing in or from the cart shows the same list.
+    const filtersRestored = useRef(false);
+    useEffect(() => { if (search) setSearchOpen(true); }, [search]);
+    useEffect(() => {
+        if (!filtersRestored.current) {
+            filtersRestored.current = true; const saved = readCatalogState();
+            const text = (value: unknown) => typeof value === 'string' ? value.slice(0, 40) : '';
+            if (Array.isArray(saved.categories)) setSelectedCategories(saved.categories.filter((c: unknown) => typeof c === 'string' && c in categories));
+            if (text(saved.filter)) setFilter(text(saved.filter)); if (text(saved.sort)) setSort(text(saved.sort));
+            setMaxPrice(text(saved.maxPrice).replace(/[^\d.]/g, '')); setMinDR(text(saved.minDR).replace(/[^\d.]/g, ''));
+            return;
+        }
+        saveCatalogState({ ...readCatalogState(), categories: selectedCategories, filter, sort, maxPrice, minDR });
+    }, [selectedCategories, filter, sort, maxPrice, minDR]);
     // Owner 26.11.2026: on the computer "סינון ומיון" and "הדבקת רשימה" open under their button inside the page, like
     // "קטגוריות", instead of a full-height side panel; on phones they stay the bottom sheet, like categories.
     const sortTriggerRef = useRef<HTMLButtonElement>(null), listTriggerRef = useRef<HTMLButtonElement>(null);

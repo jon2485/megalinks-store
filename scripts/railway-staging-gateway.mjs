@@ -19,7 +19,9 @@ const ADMIN_CODE_PATHS={verify:'/__staging/admin-code',resend:'/__staging/admin-
 // and the app itself decides what an anonymous visitor may read. Everything else, and every write, needs a session.
 // 27.11.2026: /homepage/* too (the home page's scroll effects, logos and photos); without it a signed-out visitor got
 // the home page without its scroll script and styles, so the opening text stayed over the next section.
-export const signupPublicPath=pathname=>/^\/(?:|catalog|terms|privacy|accessibility|cookies|cancellation|knowledge(?:\/[^?#]*)?)$/.test(pathname)||/^\/(?:_next|assets|brand|homepage)\/[^?#]+$/.test(pathname)||/^\/[\w.-]+\.(?:ico|png|svg|webp|txt|xml|json)$/.test(pathname)||/^\/api\/[^?#]*$/.test(pathname);
+// Owner 03.12.2026: /cart too, so a signed-out visitor sees the cart kept in the browser (app/guest-cart.tsx); its data
+// API stays locked, and /checkout still asks to sign in.
+export const signupPublicPath=pathname=>/^\/(?:|catalog|cart|terms|privacy|accessibility|cookies|cancellation|knowledge(?:\/[^?#]*)?)$/.test(pathname)||/^\/(?:_next|assets|brand|homepage)\/[^?#]+$/.test(pathname)||/^\/[\w.-]+\.(?:ico|png|svg|webp|txt|xml|json)$/.test(pathname)||/^\/api\/[^?#]*$/.test(pathname);
 const sha=value=>createHash('sha256').update(value).digest('hex');
 // Owner decision (28.11.2026): signed-out visitors' page views are counted too. One narrow write passes without signing
 // in, only when the public pages are open (signup): POST /api/track, small body, with these caps per minute and per day.

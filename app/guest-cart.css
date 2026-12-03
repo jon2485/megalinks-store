@@ -1,0 +1,5 @@
+/* Owner 03.12.2026: the signed-out cart (guest-cart.tsx). Only the two lines that the account's cart does not have. */
+.guest-cart .guest-cart-note{display:flex;gap:8px;align-items:flex-start;margin:16px 0 4px;padding:10px 12px;border-radius:12px;background:#ecfdf5;color:#065f46;font-size:14px;line-height:1.55}
+.guest-cart .guest-cart-note svg{flex:none;margin-top:3px}
+.guest-cart .guest-cart-signin{display:flex;gap:6px;align-items:center;justify-content:center;margin-top:14px;color:#475569;font-size:14px}
+.guest-cart .guest-cart-signin a{color:#0369a1;font-weight:700;text-decoration:underline;text-underline-offset:3px}
