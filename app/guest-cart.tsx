@@ -67,7 +67,7 @@ export default function GuestCartFlow({ctx,loading}:{ctx:Ctx;loading:boolean}){
        {regular>total&&<div className="purchase-discount-row"><dt>הנחות</dt><dd><bdi dir="ltr">{'−'+money(regular-total)}</bdi></dd></div>}
        <div className="purchase-subtotal"><dt>סכום ביניים</dt><dd><bdi dir="ltr">{money(total)}</bdi></dd></div>
       </dl>
-      <p className="guest-cart-note"><Check size={16} aria-hidden="true"/><span>הבחירות שלך נשמרות. בהמשך לתשלום נבקש להתחבר או להירשם בחינם, והסל יחכה לך בחשבון. מע״מ, שירותי כתיבה וקופונים יחושבו שם.</span></p>
+      <p className="guest-cart-note"><Check size={16} aria-hidden="true"/><span>ההזמנה שלך נשמרה. בשלב הבא נבקש להתחבר, כדי שתוכל לעקוב אחריה באזור האישי.</span></p>
       <div className="cart-next-actions"><div className="cart-action-bar"><span className="mobile-purchase-total"><bdi dir="ltr">{money(total)}</bdi><small>לפני מע״מ</small></span><Button className="purchase-primary" disabled={!priced.length||priced.length!==items.length} onClick={signIn}><span className="desktop-action-label">המשך לפרטי הזמנה ותשלום</span><span className="mobile-action-label">להמשך לתשלום</span><ChevronLeft size={18}/></Button></div><Button variant="outline" onClick={()=>ctx.go('catalog')}>המשך לקנות</Button></div>
       <p className="guest-cart-signin"><LogIn size={15} aria-hidden="true"/>כבר יש לך חשבון? <a href={GUEST_CHECKOUT_SIGNIN}>כניסה</a></p>
      </CardContent></Card>
