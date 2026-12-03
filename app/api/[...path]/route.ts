@@ -49,6 +49,7 @@ import {liveOrderSql} from '@/lib/order-trash-sql';
 import {assertAgency,agencyCustomers,agencyCustomer,saveAgencyCustomer,agencyCustomerArticles,agencyPublications,agencyUsedSites,importUsedSites,removeUsedSite,setUsedMode,usedSitesOf,usedSiteHitIn,agencyOverview,agencyTasks,adminAgencyView,agencyLinks,agencyNotes,addAgencyNote,changeAgencyNote,agencySettings,saveAgencySettings,agencyCalendar} from '@/lib/agency';
 import {marketingStatus,setMarketing,marketingList,marketingCsv,marketingRemove} from '@/lib/marketing-consent';
 import {MAIL_KINDS,mailPrefs,setMailPrefs,userByMailToken,unsubscribePage} from '@/lib/mail-prefs';
+import {billingDefaults,setBillingProfile,invoiceCopyMail} from '@/lib/billing-profile';
 import {requireUnusedReference} from '@/lib/payment-reference';
 import {adminControlCenter,reviewPriceChange} from '@/lib/admin-control-center';
 import {adminToday,addReminder,finishReminder,deleteReminder,approveLossHold} from '@/lib/admin-today';
@@ -557,6 +558,7 @@ async function handle(r: Request,access:ResponseAccess) {
         if (method === 'GET') return response({ prefs: await mailPrefs(u.id) });
         if (method === 'PATCH') { const b = await json(r); return response({ ok: true, prefs: await setMailPrefs(u, b.prefs || {}, 'account') }); }
     }
+    if (p[0] === 'me' && p[1] === 'billing' && !p[2] && method === 'GET') return response({ billing: await billingDefaults(u.id) });
     if (p[0] === 'me' && p[1] === 'marketing' && method === 'PATCH') {
         const b = await json(r); assert(typeof b.subscribed === 'boolean', 'בקשה לא תקינה');
         await setMarketing(u, b.subscribed, 'account'); return response({ ok: true, marketing: await marketingStatus(u.id) });
@@ -579,6 +581,8 @@ async function handle(r: Request,access:ResponseAccess) {
         if (method === 'PATCH') {
             const b = await json(r);
             assert(!maxText(b.phone,30)||maxText(b.phone,30)===String(u.phone||'')||validPhone(b.phone),PHONE_ERROR);
+            // 03.12.2026: the invoice details (invoice name, ח.פ, extra invoice e-mail) are saved with the same button.
+            await setBillingProfile(u, b);
             await stmt('UPDATE users SET name=?,phone=?,company=? WHERE id=?', maxText(b.name, 100) || u.name, maxText(b.phone, 30), maxText(b.company, 200), u.id).run();
             return response({ ok: true });
         }
@@ -610,7 +614,9 @@ if (p[0] === 'site-match' && method === 'POST') { const b = await json(r); const
 if (p[0] === 'cart') {
         if (method === 'GET')
             // Owner 29.11.2026: the invoice name and ח.פ / ת.ז of the customer's last order fill the checkout form again.
-            return response({ items: await cartItems(u), billing_defaults: await one("SELECT json_extract(data,'$.invoice_name') AS invoice_name,json_extract(data,'$.company_id') AS company_id FROM orders WHERE user_id=? AND COALESCE(json_extract(data,'$.created_by_admin'),'')='' AND COALESCE(json_extract(data,'$.exchange'),0)=0 AND COALESCE(json_extract(data,'$.demo'),0)=0 ORDER BY created DESC LIMIT 1", u.id) || {} });
+            { const billing = await billingDefaults(u.id);
+                // 03.12.2026: the invoice details saved in "פרטי החשבון" come first; the last order fills what is not saved there.
+                return response({ items: await cartItems(u), billing_defaults: billing }); }
         if (method === 'POST') {
             const b = await json(r);
             const w = await website(b.website_id);
@@ -703,7 +709,7 @@ if (p[0] === 'cart') {
                 const data={...JSON.parse(order.data),invoice_file_id:f.id,invoice_attached_at:stamp,invoice_attached_by:u.id,invoice_document_type:documentType,invoice_document_number:maxText(b.document_number,100),invoice_history:history};
                 const recipient=await one('SELECT email FROM users WHERE id=?',order.user_id);const mailId='email:invoice:'+order.id+':'+uid();const mail={to:recipient?.email,subject:'מסמך תשלום זמין להזמנה '+order.number,text:'חשבונית / קבלה צורפה להזמנה '+order.number+'. ניתן להוריד אותה מתוך הארנק.',button:{label:'לארנק ולמסמכים שלי',url:new URL(r.url).origin+'/wallet'},demo:!!current.demo,order_id:order.id};
                 const saved=await db().batch([stmt("UPDATE orders SET data=json_set(data,'$.invoice_file_id',?,'$.invoice_attached_at',?,'$.invoice_attached_by',?,'$.invoice_document_type',?,'$.invoice_document_number',?,'$.invoice_history',json(?),'$.invoice_event',?),updated=? WHERE id=? AND COALESCE(json_extract(data,'$.invoice_file_id'),'')=?",f.id,stamp,u.id,documentType,data.invoice_document_number,JSON.stringify(history),mailId,stamp,order.id,current.invoice_file_id||''),stmt("INSERT INTO jobs(id,user_id,kind,status,data,created,updated) SELECT ?,?,'email','requested',?,?,? WHERE EXISTS(SELECT id FROM orders WHERE id=? AND json_extract(data,'$.invoice_event')=?)",mailId,order.user_id,JSON.stringify(mail),stamp,stamp,order.id,mailId)]);assert(saved[0].meta.changes,'המסמך השתנה במקביל. יש לרענן לפני החלפה',409);
-                await audit(u, order.id, 'מסמך חשבונית צורף להזמנה', {file_id:f.id,previous_file_id:current.invoice_file_id||'',document_number:data.invoice_document_number});let mailStatus='failed';try{mailStatus=(await queueMail(mailId,order.user_id,mail))?.status||'requested';}catch{}
+                await audit(u, order.id, 'מסמך חשבונית צורף להזמנה', {file_id:f.id,previous_file_id:current.invoice_file_id||'',document_number:data.invoice_document_number});let mailStatus='failed';try{mailStatus=(await queueMail(mailId,order.user_id,mail))?.status||'requested';}catch{}if(!current.demo)await invoiceCopyMail(mailId,order.user_id,mail);
                 return response({ok:true,mail_status:mailStatus});
             }
             if (method === 'GET') {

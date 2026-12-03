@@ -12,6 +12,7 @@ import type {Row} from './shared';
 import {postGreenInvoiceDocument,greenInvoicePdfSoon,cleanTaxId} from './green-invoice';
 import {invoicesReady} from './auto-invoice';
 import {queueMail} from './mail';
+import {invoiceCopyMail} from './billing-profile';
 import {remainingArticleNet,effectiveOrderAmounts} from './order-finance';
 import {officialState,officialLabels,officialTotals,grossLines,officialPaymentMethods,GI_OFFICIAL_TYPE,validTaxId,type OfficialType} from './official-document-state';
 import {orderPaymentEvidence,paymentEvidenceRows} from './payment-evidence';
@@ -92,9 +93,11 @@ export async function issueOfficial(u:Row,id:string,b:Row,origin:string){
   await stmt("UPDATE jobs SET status='succeeded',data=json_set(data,'$.document',json(?)),updated=? WHERE id=?",JSON.stringify(info),stamp,jobId).run();
   await audit(u,o.id,label+' הופקה בחשבונית ירוקה',{number:doc.number,amount,type:input.type,client_name:input.client_name});
   let mail='skipped';
-  try{mail=(await queueMail('email:gi-official:'+jobId+':'+doc.id,o.user_id,{to:input.email,subject:label+' '+(doc.number||'')+' · הזמנה '+String(o.number||'').replace(/^#/,''),
+  const message={to:input.email,subject:label+' '+(doc.number||'')+' · הזמנה '+String(o.number||'').replace(/^#/,''),
    text:(input.type==='invoice'?'מצורפת חשבונית מס על סך '+shekel(amount)+' להזמנה '+o.number+'.':'תודה על התשלום.\nמצורפת '+label+' על סך '+shekel(amount)+' להזמנה '+o.number+'.'),
-   ...(fileId?{attach_file_id:fileId}:{}),button:{label:'להזמנות שלי',url:(origin||'')+'/purchased/orders'},origin}))?.status||'requested';}catch{mail='failed';}
+   ...(fileId?{attach_file_id:fileId}:{}),button:{label:'להזמנות שלי',url:(origin||'')+'/purchased/orders'},origin};
+  try{mail=(await queueMail('email:gi-official:'+jobId+':'+doc.id,o.user_id,message))?.status||'requested';}catch{mail='failed';}
+  await invoiceCopyMail('email:gi-official:'+jobId+':'+doc.id,o.user_id,message);
   return {status:'succeeded',type:input.type,label,number:doc.number,file_id:fileId,url:doc.url,mail_status:mail};
  }catch(e){
   const reason=String((e as Error)?.message||e).slice(0,500);

@@ -1,0 +1,29 @@
+/* פרטי החשבון > פרטים אישיים (03.12.2026, הדמיה מאושרת): שני אזורים אחידים, שדות קצרים ברשת של 4 עמודות */
+.ad-sec{margin:22px 0 0;padding:20px 22px 22px;border-radius:16px;background:#f7f9fc;box-shadow:inset 0 0 0 1px #0b285012}
+.ad-sec+.ad-sec{margin-top:16px}
+.ad-head{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.ad-head>svg{box-sizing:content-box;flex-shrink:0;padding:9px;border-radius:12px;background:#fff;color:#1467cf;box-shadow:0 2px 6px -2px #0b285033}
+.ad-head h3{margin:0;font-size:17px;font-weight:800;color:#10294b}
+.ad-head p{margin:3px 0 0;font-size:14px;color:#5b6f86}
+.ad-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 18px;align-items:start}
+.ad-field{display:grid;gap:8px;min-width:0}
+.ad-field>span{font-size:14px;font-weight:600;color:#5b6f86}
+.ad-field input{height:48px;width:100%;padding:0 14px;border:0;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 1px #0b28501f;font:inherit;font-size:16px;color:#10294b;text-align:right}
+.ad-field input:focus{outline:none;box-shadow:inset 0 0 0 1.5px #1467cf,0 0 0 4px #1673e61f}
+.ad-field input[dir=ltr]{text-align:right}
+.ad-field small{font-size:12.5px;color:#6b7f95;line-height:1.45}
+.ad-readonly{display:flex;align-items:center;gap:8px;height:48px;padding:0 14px;border-radius:14px;background:#eef3f9;color:#3c5670;font-size:15px;min-width:0}
+.ad-readonly bdi{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ad-readonly svg{flex-shrink:0;color:#7d90a6}
+.ad-tip{grid-column:span 2;display:flex;gap:10px;align-items:flex-start;align-self:end;min-height:48px;padding:12px 14px;border-radius:14px;background:#eaf3ff;color:#1d4f8f;font-size:14px;line-height:1.5}
+.ad-tip svg{flex-shrink:0;margin-top:2px}
+.ad-actions{display:flex;justify-content:space-between;gap:12px;margin-top:22px}
+.ad-actions>*{flex:0 0 auto!important;width:260px!important}
+@media(max-width:1100px){.ad-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.ad-sec{padding:16px 14px 18px}.ad-grid{grid-template-columns:minmax(0,1fr)}.ad-tip{grid-column:auto}.ad-actions{flex-direction:column}.ad-actions>*{width:100%!important}}
+.ad-more{display:inline-flex;align-items:center;gap:6px;margin-top:16px;padding:0;border:0;background:none;font:inherit;font-size:15px;font-weight:700;color:#1467cf;cursor:pointer}
+.ad-more:hover{text-decoration:underline}
+.ad-more:focus-visible{outline:3px solid #079caa;outline-offset:3px;border-radius:6px}
+.ad-extra{margin-top:16px;padding-top:16px;border-top:1px dashed #0b285024}
+.ad-extra-remove{align-self:center;justify-self:start;margin-top:30px;padding:0;border:0;background:none;font:inherit;font-size:14px;color:#c4302b;cursor:pointer}
+@media(max-width:760px){.ad-extra-remove{margin-top:0}}

@@ -1,7 +1,8 @@
 'use client';
 import React,{useEffect,useState} from 'react';
-import {Mail,UserRound,Save,LogOut,LoaderCircle,CheckCircle2,Megaphone,FileText,ReceiptText,MessagesSquare,ShieldCheck,Wallet,KeyRound,Lock} from 'lucide-react';
+import {Mail,UserRound,Save,LogOut,LoaderCircle,CheckCircle2,Megaphone,FileText,ReceiptText,MessagesSquare,ShieldCheck,Wallet,KeyRound,Lock,Info,Plus} from 'lucide-react';
 import './account-email-prefs.css';
+import './account-details.css';
 import {Switch} from '@/components/ui/switch';
 import {ACCOUNT_MARKETING_TITLE} from '@/lib/marketing-wording';
 import {Button} from '@/components/ui/button';
@@ -60,12 +61,51 @@ function EmailPrefs({ctx}:{ctx:Ctx}){
  </div>;
 }
 
+// 03.12.2026 (mockup approved): two equal boxes, "פרטים אישיים" and "פרטים לחשבונית", with short fields in a grid
+// (4 per row on a wide screen). The invoice details fill the checkout of every new order (lib/billing-profile.ts);
+// the extra invoice e-mail opens only on click and gets a copy of every invoice/receipt e-mail.
+type DetailKey='name'|'phone'|'company'|'invoice_name'|'company_id'|'invoice_cc';
+const TAX_ID_ERROR='ח.פ / ע.מ / ת.ז צריך להכיל 5 עד 9 ספרות. תקנו או השאירו ריק';
+function DetailField({id,label,hint,value,onChange,disabled,type='text',required,maxLength=200,autoComplete,inputMode}:{id:string;label:string;hint?:string;value:string;onChange:(e:React.ChangeEvent<HTMLInputElement>)=>void;disabled:boolean;type?:string;required?:boolean;maxLength?:number;autoComplete?:string;inputMode?:'numeric'|'email'|'tel'}){
+ return <label className="ad-field" htmlFor={id}><span>{label}</span><Input id={id} type={type} dir={type==='tel'||type==='email'||inputMode==='numeric'?'ltr':'rtl'} className="text-right" required={required} maxLength={maxLength} autoComplete={autoComplete} inputMode={inputMode} disabled={disabled} value={value} aria-describedby={hint?id+'-hint':undefined} onChange={onChange}/>{hint&&<small id={id+'-hint'}>{hint}</small>}</label>;
+}
+
 export default function AccountSettings({ctx}:{ctx:Ctx}){
- const [values,setValues]=useState(()=>({name:ctx.user?.name||'',phone:ctx.user?.phone||'',company:ctx.user?.company||''}));
+ const [values,setValues]=useState<Record<DetailKey,string>>(()=>({name:ctx.user?.name||'',phone:ctx.user?.phone||'',company:ctx.user?.company||'',invoice_name:'',company_id:'',invoice_cc:''}));
+ const [billingReady,setBillingReady]=useState(false),[extraOpen,setExtraOpen]=useState(false);
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[saved,setSaved]=useState(false);
+ useEffect(()=>{let live=true;api('me/billing').then((out:{billing?:Record<string,string>})=>{if(!live)return;const b=out?.billing||{};setValues(v=>({...v,invoice_name:String(b.invoice_name||''),company_id:String(b.company_id||''),invoice_cc:String(b.invoice_cc||'')}));setExtraOpen(!!b.invoice_cc);setBillingReady(true);}).catch(e=>{if(live){setError((e as Error).message);}});return ()=>{live=false;};},[]);
+ const set=(key:DetailKey)=>(e:React.ChangeEvent<HTMLInputElement>)=>{const v=e.target.value;setValues(c=>({...c,[key]:key==='company_id'?v.replace(/[^\d\s-]/g,''):v}));setSaved(false);};
  // 03.12.2026: two tabs inside the card (rendered only in the browser, after the account loads); ?tab=emails (the link at the bottom of every customer e-mail) opens the e-mail one.
  const [tab,setTab]=useState<'details'|'emails'>(()=>{try{return new URLSearchParams(window.location.search).get('tab')==='emails'?'emails':'details';}catch{return 'details';}});
  const pick=(key:'details'|'emails')=>{setTab(key);try{const u=new URL(window.location.href);if(key==='emails')u.searchParams.set('tab','emails');else u.searchParams.delete('tab');window.history.replaceState(window.history.state,'',u.toString());}catch{/* the tab still changes */}};
- const save=async(event:React.FormEvent)=>{event.preventDefault();if(busy)return;setBusy(true);setError('');setSaved(false);try{await ctx.run(()=>api('me','PATCH',{...values,name:values.name.trim()}),'פרטי החשבון נשמרו');setSaved(true);}catch(e){setError((e as Error).message);}finally{setBusy(false);}};
- return <section className="account-settings-page azure-page-theme" dir="rtl"><header className="account-settings-hero"><h1>הגדרות חשבון</h1><p>עדכון הפרטים שיופיעו בהזמנות שלכם.</p></header><div className="account-settings-card"><div className="account-settings-heading"><UserRound size={24} aria-hidden="true"/><div><h2>פרטי החשבון</h2><p>{ctx.user?.name}</p></div></div><div className="ep-tabs" role="tablist" aria-label="פרטי החשבון">{([['details','פרטים אישיים',<UserRound key="i" size={18} aria-hidden="true"/>],['emails','העדפות קבלת מיילים',<Mail key="i" size={18} aria-hidden="true"/>]] as const).map(([key,label,icon])=><button key={key} type="button" role="tab" id={'account-tab-'+key+'-button'} aria-controls={'account-tab-'+key} aria-selected={tab===key} onClick={()=>pick(key)}>{icon}{label}</button>)}</div>{tab==='emails'?<EmailPrefs ctx={ctx}/>:<div role="tabpanel" id="account-tab-details" aria-labelledby="account-tab-details-button"><div className="account-settings-email"><Mail size={21} aria-hidden="true"/><div><span>החשבון המחובר</span><bdi>{ctx.user?.email}</bdi></div></div><form onSubmit={save}><div className="account-settings-fields">{[['name','שם מלא','text'],['phone','טלפון','tel'],['company','שם חברה','text']].map(([key,label,type])=><label key={key} htmlFor={'account-'+key}><span>{label}</span><Input id={'account-'+key} autoComplete={key==='name'?'name':key==='phone'?'tel':key==='company'?'organization':undefined} type={type} dir={type==='tel'?'ltr':'rtl'} className="text-right" style={type==='tel'?{textAlign:'right'}:undefined} required={key==='name'} maxLength={key==='phone'?50:200} disabled={busy} value={values[key as keyof typeof values]} onChange={e=>{setValues(v=>({...v,[key]:e.target.value}));setSaved(false);}}/></label>)}</div><ErrorBox error={error}/>{saved&&<p className="account-settings-success" role="status"><CheckCircle2 size={18}/>השינויים נשמרו בהצלחה</p>}<div className="account-settings-actions"><Button type="submit" disabled={busy} className="account-settings-save">{busy?<LoaderCircle size={18} className="animate-spin"/>:<Save size={18}/>} {busy?'שומר…':'שמירת שינויים'}</Button><Button asChild type="button" variant="outline" className="account-settings-signout"><a href="/signout-with-chatgpt?return_to=/" target="_top"><LogOut size={18} style={{transform:'scaleX(-1)'}}/>יציאה מהחשבון</a></Button></div><PrivacyNote>השם, הטלפון ושם החברה משמשים לקשר איתכם בענייני השירות, ומוצגים בחשבון ובמסמכי ההזמנה.</PrivacyNote></form></div>}</div></section>;
+ const removeExtra=()=>{setValues(v=>({...v,invoice_cc:''}));setExtraOpen(false);setSaved(false);};
+ const save=async(event:React.FormEvent)=>{event.preventDefault();if(busy)return;setError('');setSaved(false);
+  const taxId=values.company_id.replace(/[\s-]/g,'');if(taxId&&!/^\d{5,9}$/.test(taxId)){setError(TAX_ID_ERROR);return;}
+  const cc=values.invoice_cc.trim();if(cc&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cc)){setError('כתובת המייל הנוסף לחשבוניות אינה תקינה');return;}
+  setBusy(true);try{await ctx.run(()=>api('me','PATCH',{name:values.name.trim(),phone:values.phone,company:values.company,...(billingReady?{invoice_name:values.invoice_name.trim(),company_id:taxId,invoice_cc:cc}:{})}),'פרטי החשבון נשמרו');if(!cc)setExtraOpen(false);setSaved(true);}catch(e){setError((e as Error).message);}finally{setBusy(false);}};
+ const details=<div role="tabpanel" id="account-tab-details" aria-labelledby="account-tab-details-button"><form onSubmit={save}>
+  <section className="ad-sec" aria-labelledby="ad-personal-title"><div className="ad-head"><UserRound size={20} aria-hidden="true"/><div><h3 id="ad-personal-title">פרטים אישיים</h3><p>לקשר איתכם בענייני השירות</p></div></div>
+   <div className="ad-grid">
+    <DetailField id="account-name" label="שם מלא" autoComplete="name" required maxLength={200} disabled={busy} value={values.name} onChange={set('name')}/>
+    <DetailField id="account-phone" label="טלפון" type="tel" autoComplete="tel" maxLength={50} disabled={busy} value={values.phone} onChange={set('phone')}/>
+    <DetailField id="account-company" label="שם חברה" autoComplete="organization" disabled={busy} value={values.company} onChange={set('company')}/>
+    <div className="ad-field"><span id="account-email-label">החשבון המחובר</span><div className="ad-readonly" aria-labelledby="account-email-label"><Lock size={15} aria-hidden="true"/><bdi title={ctx.user?.email}>{ctx.user?.email}</bdi></div></div>
+   </div></section>
+  <section className="ad-sec" aria-labelledby="ad-invoice-title"><div className="ad-head"><ReceiptText size={20} aria-hidden="true"/><div><h3 id="ad-invoice-title">פרטים לחשבונית</h3><p>יופיעו אוטומטית בכל הזמנה חדשה</p></div></div>
+   <div className="ad-grid">
+    <DetailField id="account-invoice-name" label="שם לחשבונית" hint="אם יישאר ריק, נשתמש בשם החברה או בשם המלא" autoComplete="organization" disabled={busy||!billingReady} value={values.invoice_name} onChange={set('invoice_name')}/>
+    <DetailField id="account-company-id" label="ח.פ / ע.מ / ת.ז" hint="לא חובה · 5 עד 9 ספרות" inputMode="numeric" maxLength={12} autoComplete="off" disabled={busy||!billingReady} value={values.company_id} onChange={set('company_id')}/>
+    <div className="ad-tip"><Info size={20} aria-hidden="true"/><span>אפשר לשנות את הפרטים להזמנה מסוימת בשלב התשלום בסל, בלי לשנות את מה ששמור כאן.</span></div>
+   </div>
+   {extraOpen?<div className="ad-extra ad-grid">
+    <DetailField id="account-invoice-cc" label="מייל נוסף לחשבוניות" hint="החשבוניות יישלחו גם למייל של החשבון וגם לכתובת הזו" type="email" autoComplete="email" disabled={busy||!billingReady} value={values.invoice_cc} onChange={set('invoice_cc')}/>
+    <button type="button" className="ad-extra-remove" disabled={busy} onClick={removeExtra}>הסרת המייל הנוסף</button>
+   </div>:<button type="button" className="ad-more" disabled={busy||!billingReady} aria-expanded={false} onClick={()=>{setExtraOpen(true);setTimeout(()=>document.getElementById('account-invoice-cc')?.focus(),0);}}><Plus size={18} aria-hidden="true"/>שליחת החשבונית למייל נוסף</button>}
+  </section>
+  <ErrorBox error={error}/>{saved&&<p className="account-settings-success" role="status"><CheckCircle2 size={18}/>השינויים נשמרו בהצלחה</p>}
+  <div className="account-settings-actions ad-actions"><Button type="submit" disabled={busy} className="account-settings-save">{busy?<LoaderCircle size={18} className="animate-spin"/>:<Save size={18}/>} {busy?'שומר…':'שמירת שינויים'}</Button><Button asChild type="button" variant="outline" className="account-settings-signout"><a href="/signout-with-chatgpt?return_to=/" target="_top"><LogOut size={18} style={{transform:'scaleX(-1)'}}/>יציאה מהחשבון</a></Button></div>
+  <PrivacyNote>השם, הטלפון ושם החברה משמשים לקשר איתכם בענייני השירות. הפרטים לחשבונית מופיעים בחשבוניות ובמסמכי ההזמנה.</PrivacyNote>
+ </form></div>;
+ return <section className="account-settings-page azure-page-theme" dir="rtl"><header className="account-settings-hero"><h1>הגדרות חשבון</h1><p>עדכון הפרטים שיופיעו בהזמנות שלכם.</p></header><div className="account-settings-card"><div className="account-settings-heading"><UserRound size={24} aria-hidden="true"/><div><h2>פרטי החשבון</h2><p>{ctx.user?.name}</p></div></div><div className="ep-tabs" role="tablist" aria-label="פרטי החשבון">{([['details','פרטים אישיים',<UserRound key="i" size={18} aria-hidden="true"/>],['emails','העדפות קבלת מיילים',<Mail key="i" size={18} aria-hidden="true"/>]] as const).map(([key,label,icon])=><button key={key} type="button" role="tab" id={'account-tab-'+key+'-button'} aria-controls={'account-tab-'+key} aria-selected={tab===key} onClick={()=>pick(key)}>{icon}{label}</button>)}</div>{tab==='emails'?<EmailPrefs ctx={ctx}/>:details}</div></section>;
 }

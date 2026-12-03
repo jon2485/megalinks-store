@@ -12,6 +12,7 @@ import {one,all,stmt,now,uid,connection,audit} from './server';
 import type {Row} from './shared';
 import {createGreenInvoiceDocument,greenInvoicePdfSoon,cleanTaxId,GI_PAYMENT,type GiDocumentInput} from './green-invoice';
 import {queueMail} from './mail';
+import {invoiceCopyMail} from './billing-profile';
 
 export type InvoiceSpec={kind:'order'|'topup';target:string;user_id:string;method:'card'|'bank';amount_cents:number;reference?:string;split?:boolean};
 const israelDay=(d=new Date())=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jerusalem',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
@@ -64,9 +65,12 @@ export async function issueInvoice(jobId:string,spec:InvoiceSpec,origin=''):Prom
   // The name and number sent to morning are kept with the job, so the admin can see exactly what the document was given.
   await stmt("UPDATE jobs SET status='succeeded',data=json_set(data,'$.document',json(?),'$.file_id',?,'$.client',json(?)),updated=? WHERE id=?",JSON.stringify(info),fileId||null,JSON.stringify(built.input.client),stamp,jobId).run();
   await audit({id:spec.user_id},spec.target,'חשבונית מס/קבלה הופקה בחשבונית ירוקה',{number:doc.number,amount:spec.amount_cents,method:spec.method});
-  if(built.email){try{await queueMail('email:green-invoice:'+jobId,spec.user_id,{to:built.email,subject:'חשבונית מס/קבלה מס׳ '+(doc.number||'')+' · '+built.label,
+  if(built.email){const mail={to:built.email,subject:'חשבונית מס/קבלה מס׳ '+(doc.number||'')+' · '+built.label,
    text:'תודה על התשלום.\nמצורפת חשבונית מס/קבלה על סך '+shekel(spec.amount_cents)+' ('+built.label+').',
-   ...(fileId?{attach_file_id:fileId}:{}),button:{label:spec.kind==='order'?'להזמנות שלי':'ליתרה שלי',url:(origin||'')+(spec.kind==='order'?'/purchased/orders':'/wallet')},origin});}catch{/* the document exists; the mail can be resent from the jobs log */}}
+   ...(fileId?{attach_file_id:fileId}:{}),button:{label:spec.kind==='order'?'להזמנות שלי':'ליתרה שלי',url:(origin||'')+(spec.kind==='order'?'/purchased/orders':'/wallet')},origin};
+   try{await queueMail('email:green-invoice:'+jobId,spec.user_id,mail);}catch{/* the document exists; the mail can be resent from the jobs log */}
+   // 03.12.2026: a copy to the extra invoice address saved in "פרטי החשבון".
+   await invoiceCopyMail('email:green-invoice:'+jobId,spec.user_id,mail);}
   return {status:'succeeded',...info};
  }catch(e){
   const reason=String((e as Error)?.message||e).slice(0,500);
