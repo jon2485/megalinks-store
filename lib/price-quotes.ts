@@ -191,9 +191,9 @@ function quoteMailText(v:Row,name:string,reminder:boolean){
 // Design A (owner approved 29.11.2026, /mnt/project-files/quote-email-mockup): white header with the dark logo and a
 // teal-blue strip, the price in a navy card, a blue-teal button, the sites in two-column rows (no five-column table,
 // so nothing is squeezed on a phone). The site font Heebo comes from the site itself (/brand/heebo-variable.ttf); mail programs that do not load web fonts (Gmail)
-// fall back to Arial. Tables, inline styles and bgcolor only, so Gmail and Outlook keep the layout.
+// fall back to the device's own font (Apple's Hebrew font, Segoe UI on Windows, Noto on Android, then Arial). Tables, inline styles and bgcolor only, so Gmail and Outlook keep the layout.
 export function quoteMailHtml(v:Row,name:string,origin:string,reminder:boolean){
- const e=escapeHtml,F="Heebo,Arial,Helvetica,sans-serif",link=origin+'/catalog?quote='+encodeURIComponent(v.id);
+ const e=escapeHtml,F="Heebo,system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Noto Sans Hebrew',Arial,Helvetica,sans-serif",link=origin+'/catalog?quote='+encodeURIComponent(v.id);
  const navy='#071f4b',copy='#425574',muted='#6a7d92',line='#e3edf4',blue='#0579d7',strike='#8a98a8',green='#0f8a4a';
  const title=(v.revised?'הצעת מחיר מתוקנת מס׳ ':'הצעת מחיר מס׳ ')+e(v.number);
  const pill=reminder?'תזכורת · הצעה מס׳ '+e(v.number):(v.revised?'הצעה מתוקנת מס׳ ':'הצעה מס׳ ')+e(v.number);

@@ -7,7 +7,8 @@
 // labels, amounts and dates never wrap, and a long value moves under its label instead of squeezing beside it.
 import {escapeHtml as esc} from './mail-template';
 
-export const F='Heebo,Arial,Helvetica,sans-serif';
+// Heebo where the mail program loads web fonts (Apple Mail, Outlook for Mac); elsewhere (Gmail, Outlook for Windows) the device's own font, which reads better than Arial (owner 03.12.2026).
+export const F="Heebo,system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Noto Sans Hebrew',Arial,Helvetica,sans-serif";
 export const navy='#071f4b',copy='#425574',muted='#6a7d92',line='#e3edf4',blue='#0579d7',soft='#f5fbff',softLine='#cfe5ef';
 export type Tone='blue'|'green'|'amber'|'rose'|'teal';
 const tones:Record<Tone,{bg:string;border:string;fg:string}>={

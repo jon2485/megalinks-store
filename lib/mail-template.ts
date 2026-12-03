@@ -8,7 +8,7 @@ export type MailFileLink={label:string;name:string;size:number;url:string;attach
 export const MAIL_FILES_MARK='<!--MAIL:FILES-->';
 export const MAIL_FILE_DAYS=45;
 const ink='#071f4b',faint='#6a7d92',line='#dcebf3',blue='#0579d7',soft='#f5fbff',softLine='#cfe5ef';
-const font='Heebo,Arial,Helvetica,sans-serif';
+const font="Heebo,system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Noto Sans Hebrew',Arial,Helvetica,sans-serif";
 export const escapeHtml=(v:unknown)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
 const esc=escapeHtml;
 // A Hebrew file name in a right-to-left mail shows "1.jpg" as "jpg.1": the last word with its extension is kept

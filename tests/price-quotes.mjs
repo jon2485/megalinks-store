@@ -55,7 +55,7 @@ assert(!leak.test(html.replace(/#[0-9a-f]{6}/gi,'').replace(/font-weight:\d+|fon
 for(const text of ['הצעת מחיר מס׳ 1042','run-shop.example','אתר א','https://a.example','₪1,000','₪850','₪1,240','₪1,450','₪210','-15%','-14%','בתוקף עד','https://app.example/catalog?quote=q1'])assert(html.includes(text),'e-mail misses '+text);
 assert(m.quoteMailHtml(view,'דני','https://app.example',true).includes('בתוקף לעוד 24 שעות'));
 // design A (owner 29.11.2026): the site font with a safe fallback, the dark logo, no text smaller than 13px
-{const sizes=[...new Set(html.match(/font-size:\d+px/g))].map(s=>Number(s.match(/\d+/)[0])).filter(n=>n>0);assert(Math.min(...sizes)>=13,'no tiny text');assert(html.includes('Heebo,Arial'));assert(html.includes('https://app.example/brand/megalinks-logo-dark.png'));assert(html.includes('https://app.example/brand/heebo-variable.ttf'));}
+{const sizes=[...new Set(html.match(/font-size:\d+px/g))].map(s=>Number(s.match(/\d+/)[0])).filter(n=>n>0);assert(Math.min(...sizes)>=13,'no tiny text');assert(html.includes('Heebo,system-ui'));assert(html.includes('https://app.example/brand/megalinks-logo-dark.png'));assert(html.includes('https://app.example/brand/heebo-variable.ttf'));}
 // a price above the list price is never shown as a "discount"
 const up=await m.customerQuote(record('q-up',{...base,items:[{website_id:'a',price_cents:110000,list_cents:100000}]}));
 assert.equal(up.items[0].before_cents,110000);assert.equal(up.saving_cents,0);

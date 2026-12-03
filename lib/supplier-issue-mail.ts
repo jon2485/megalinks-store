@@ -1,5 +1,5 @@
 import type {Row} from './shared';
-import {mailPage,mailHeading,mailDetails,mailNote,mailButton,mailRaw,mailParagraph} from './mail-design';
+import {mailPage,mailHeading,mailDetails,mailNote,mailButton,mailRaw,mailParagraph,F} from './mail-design';
 
 // Owner decision (22.11.2026): under the main "send the published link" button the supplier gets one small link
 // to the same page, opened on the fixes/rejection option (#issue). Kept apart from the article e-mail body so the
@@ -9,7 +9,7 @@ const esc=(v:unknown)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 export const supplierIssueUrl=(link:string)=>/\/supplier\/[^/#?]+$/.test(link)?link+'#issue':'';
 export function supplierIssueLinkHtml(link:string){
  const url=supplierIssueUrl(link);if(!url)return '';
- return `<p dir="rtl" style="margin:16px 0 0;font-size:14px;line-height:1.6;color:#6a7d92;text-align:center;font-family:Heebo,Arial,Helvetica,sans-serif">יש בעיה בכתבה? <a href="${esc(url)}" style="color:#0579d7;font-weight:700;text-decoration:underline">בקשת תיקונים או דחיית הכתבה</a></p>`;
+ return `<p dir="rtl" style="margin:16px 0 0;font-size:14px;line-height:1.6;color:#6a7d92;text-align:center;font-family:${F}">יש בעיה בכתבה? <a href="${esc(url)}" style="color:#0579d7;font-weight:700;text-decoration:underline">בקשת תיקונים או דחיית הכתבה</a></p>`;
 }
 export const supplierIssueLinkText=(link:string)=>{const url=supplierIssueUrl(link);return url?'יש בעיה בכתבה? בקשת תיקונים או דחיית הכתבה: '+url:'';};
 
