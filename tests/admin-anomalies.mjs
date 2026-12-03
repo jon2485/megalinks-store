@@ -76,6 +76,12 @@ const low=two.items.filter(x=>x.check===3);
 assert.equal(low.length,1,'one low-margin finding for the two articles');
 assert.match(low[0].line,/ביז פורטל \(2 פריטים\) הוא \*\*רק 12%/);
 assert.deepEqual(low[0].chips.map(c=>c.value.replace(/‏/g,'')),['2','2,000 ₪','1,760 ₪','12%']);
+// The same site in two different orders stays two separate findings (owner, 03.12.2026).
+T.orders=[...T.orders,order('o6','#1029','u1',{subtotal:100000,vat:18000,total:118000})];
+T.lines=[...T.lines,line('a7','o6','u1','s2',{paid_net_amount:100000,unit_price:100000,cost_cents:88000,price_source:'regular',list_price_cents:100000})];
+const apart=(await m.findAnomalies(h(24),at.toISOString())).items.filter(x=>x.check===3);
+assert.deepEqual(apart.map(x=>x.order_number).sort(),['#1028','#1029'],'one finding per order');
+assert.doesNotMatch(apart.find(x=>x.order_number==='#1029').line,/פריטים/);
 // A run saved before the fix holds both copies: the card shows it once, and "בדקתי, תקין" hides both.
 const old={...low[0],chips:low[0].chips.slice(1),line:'בהזמנה **#1028** הרווח בביז פורטל הוא **רק 12%**'};
 T.settings.admin_anomalies={date:'2026-12-03',ran_at:at.toISOString(),checked:1,source:'claude',items:[{...old,id:'3:a5'},{...old,id:'3:a6'}],dismissed:[]};
