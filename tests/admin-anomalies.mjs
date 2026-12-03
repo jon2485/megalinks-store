@@ -66,6 +66,23 @@ const bad=await m.runAnomalyCheck(async()=>'not json',at);assert.equal(bad.sourc
 let view=await m.dismissAnomaly(by(1)[0].id);assert.equal(view.items.length,r.items.length-1);assert.equal(view.dismissed,1);
 view=await m.dismissAnomaly(by(1)[0].id,true);assert.equal(view.items.length,r.items.length);
 
+// Two articles on the same site in one order (order #1028 on 03.12.2026): one finding with "2 פריטים", not the same line twice.
+const keep={orders:T.orders,lines:T.lines};
+T.orders=[order('o5','#1028','u1',{subtotal:200000,vat:36000,total:236000})];
+T.lines=[line('a5','o5','u1','s2',{paid_net_amount:100000,unit_price:100000,cost_cents:88000,price_source:'regular',list_price_cents:100000}),
+ line('a6','o5','u1','s2',{paid_net_amount:100000,unit_price:100000,cost_cents:88000,price_source:'regular',list_price_cents:100000})];
+const two=await m.findAnomalies(h(24),at.toISOString());
+const low=two.items.filter(x=>x.check===3);
+assert.equal(low.length,1,'one low-margin finding for the two articles');
+assert.match(low[0].line,/ביז פורטל \(2 פריטים\) הוא \*\*רק 12%/);
+assert.deepEqual(low[0].chips.map(c=>c.value.replace(/‏/g,'')),['2','2,000 ₪','1,760 ₪','12%']);
+// A run saved before the fix holds both copies: the card shows it once, and "בדקתי, תקין" hides both.
+const old={...low[0],chips:low[0].chips.slice(1),line:'בהזמנה **#1028** הרווח בביז פורטל הוא **רק 12%**'};
+T.settings.admin_anomalies={date:'2026-12-03',ran_at:at.toISOString(),checked:1,source:'claude',items:[{...old,id:'3:a5'},{...old,id:'3:a6'}],dismissed:[]};
+assert.equal((await m.anomalyView()).items.length,1);
+assert.equal((await m.dismissAnomaly('3:a5')).items.length,0);
+Object.assign(T,keep);
+
 // Once a day from 17:00 Israel time.
 const hour=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jerusalem',hour:'2-digit',hour12:false}).format(new Date()))%24;
 T.settings={};const first=await m.maybeRunAnomalyCheck(async()=>null);

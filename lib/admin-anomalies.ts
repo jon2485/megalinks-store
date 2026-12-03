@@ -49,43 +49,62 @@ export async function findAnomalies(since:string,until=now()){
  const out:Anomaly[]=[];
  const add=(a:Omit<Anomaly,'rank'>&{rank?:number})=>{if(!out.some(x=>x.id===a.id))out.push({rank:a.tone==='red'?1:2,...a});};
  const base=(o:Row,site='')=>({order_id:String(o.id),order_number:String(o.number||''),customer:userName(o.user_id),site});
+ // An order can hold several lines on the same site (e.g. two articles). Line checks are kept once per order and site:
+ // the second line adds its numbers to the first finding instead of showing the same alert twice (owner, 03.12.2026).
+ const sums=new Map<string,{n:number;net:number;cost:number;pub:number;list:number}>();
+ const many=(n:number)=>n>1?` (${n} פריטים)`:'';
+ const lineText=(check:number,o:Row,siteName:string,s:{n:number;net:number;cost:number;pub:number;list:number})=>{
+  const count=s.n>1?[{label:'פריטים',value:String(s.n)}]:[];
+  if(check===1)return {line:`הזמנה **${o.number}** נמכרה **ב-${ils(s.cost-s.net)} מתחת לעלות**${s.n>1?` (${s.n} פריטים ב${siteName})`:''}`,
+   chips:[...count,{label:'הלקוח שילם',value:ils(s.net)},{label:'העלות לספק',value:ils(s.cost)},{label:'הפסד',value:ils(s.cost-s.net),key:true}]};
+  if(check===3)return {line:`בהזמנה **${o.number}** הרווח ב${siteName}${many(s.n)} הוא **רק ${pct((s.net-s.cost)/s.net)}**`,
+   chips:[...count,{label:'הלקוח שילם',value:ils(s.net)},{label:'העלות לספק',value:ils(s.cost)},{label:'רווח',value:pct((s.net-s.cost)/s.net),key:true}]};
+  return {line:`הזמנה **${o.number}** נמכרה **${pct(1-s.pub/s.list)} מתחת למחירון**${s.n>1?` (${s.n} פריטים ב${siteName})`:''}`,
+   chips:[...count,{label:'מחיר במחירון',value:ils(s.list)},{label:'הלקוח שילם',value:ils(s.pub)},{label:'פער',value:pct(1-s.pub/s.list),key:true}]};
+ };
+ const addLine=(a:Omit<Anomaly,'rank'|'line'|'chips'>&{rank?:number;line?:string;chips?:Chip[]},o:Row,siteName:string,nums:{net:number;cost:number;pub:number;list:number})=>{
+  const g=sums.get(a.id);
+  if(g){g.n++;g.net+=nums.net;g.cost+=nums.cost;g.pub+=nums.pub;g.list+=nums.list;const f=out.find(x=>x.id===a.id);
+   if(f){if([1,2,3].includes(f.check))Object.assign(f,lineText(f.check,o,siteName,g));else{f.line=f.line.replace(/ \(\d+ פריטים\)$/,'')+many(g.n);f.chips=[{label:'פריטים',value:String(g.n)},...f.chips.filter(c=>c.label!=='פריטים')];}}
+   return;}
+  const s={n:1,...nums};sums.set(a.id,s);
+  add({...a,...([1,2,3].includes(a.check)?lineText(a.check,o,siteName,s):{line:a.line||'',chips:a.chips||[]})});
+ };
 
  // Lines: price against cost, list price and margin (checks 1, 2, 3, 7, 8, 9, 10).
  for(const a of lines){
   const o=allOrders.get(a.order_id);if(!o)continue;const d=a.data,w=siteOf(a.website_id);const siteName=String(d.website_name||w?.name||'');
+  const key=a.order_id+':'+a.website_id;
   const net=Number(d.paid_net_amount??d.unit_price??0)-Number(d.writing_net_amount||0);// publication part, after coupon, before VAT
   const cost=d.cost_recorded===false?null:Number(d.cost_cents??NaN);
   const list=Number(d.list_price_cents??w?.price??NaN);
   const b=base(o,siteName);
   if(cost!=null&&Number.isFinite(cost)&&cost>0&&net<cost){
-   add({id:'1:'+a.id,check:1,tone:'red',title:'מחיר מתחת לעלות',line:`הזמנה **${o.number}** נמכרה **ב-${ils(cost-net)} מתחת לעלות**`,...b,
-    chips:[{label:'הלקוח שילם',value:ils(net)},{label:'העלות לספק',value:ils(cost)},{label:'הפסד',value:ils(cost-net),key:true}],
-    why:d.price_source==='personal'?'המחיר האישי של הלקוח נמוך מהעלות הנוכחית. כדאי לעדכן את המחיר האישי שלו.':'המחיר ששולם נמוך מהעלות לספק.',rank:0});
+   addLine({id:'1:'+key,check:1,tone:'red',title:'מחיר מתחת לעלות',...b,
+    why:d.price_source==='personal'?'המחיר האישי של הלקוח נמוך מהעלות הנוכחית. כדאי לעדכן את המחיר האישי שלו.':'המחיר ששולם נמוך מהעלות לספק.',rank:0},o,siteName,{net,cost,pub:0,list:0});
   }else if(cost!=null&&Number.isFinite(cost)&&cost>0&&net>0&&(net-cost)/net<LIMITS.minMargin){
-   add({id:'3:'+a.id,check:3,tone:'org',title:'רווח נמוך',line:`בהזמנה **${o.number}** הרווח ב${siteName} הוא **רק ${pct((net-cost)/net)}**`,...b,
-    chips:[{label:'הלקוח שילם',value:ils(net)},{label:'העלות לספק',value:ils(cost)},{label:'רווח',value:pct((net-cost)/net),key:true}],why:`הסף הוא ${pct(LIMITS.minMargin)} רווח לפחות.`});
+   addLine({id:'3:'+key,check:3,tone:'org',title:'רווח נמוך',...b,why:`הסף הוא ${pct(LIMITS.minMargin)} רווח לפחות.`},o,siteName,{net,cost,pub:0,list:0});
   }
   // Check 2: only when nothing explains the gap (no coupon, no personal price, no bundle, no quote).
   const explained=Number(o.discount||0)>0||d.price_source==='personal'||d.bundle_applied||d.quote_id||personal.some(p=>p.owner_id===a.user_id&&p.website_id===a.website_id);
   const pub=Number(d.unit_price??0)-Number(d.editorial_price||0);
   if(!explained&&Number.isFinite(list)&&list>0&&pub>=0&&pub<list*(1-LIMITS.listGap))
-   add({id:'2:'+a.id,check:2,tone:'org',title:'מחיר רחוק מהמחירון',line:`הזמנה **${o.number}** נמכרה **${pct(1-pub/list)} מתחת למחירון**`,...b,
-    chips:[{label:'מחיר במחירון',value:ils(list)},{label:'הלקוח שילם',value:ils(pub)},{label:'פער',value:pct(1-pub/list),key:true}],why:`אין קופון, מחיר אישי או חבילה שמסבירים את הפער (הסף: ${pct(LIMITS.listGap)}).`});
+   addLine({id:'2:'+key,check:2,tone:'org',title:'מחיר רחוק מהמחירון',...b,why:`אין קופון, מחיר אישי או חבילה שמסבירים את הפער (הסף: ${pct(LIMITS.listGap)}).`},o,siteName,{net:0,cost:0,pub,list});
   // Check 7: the same customer bought the same site again within 48 hours, in another order.
   const twin=recent.find(r=>r.id!==a.id&&r.user_id===a.user_id&&r.website_id===a.website_id&&r.order_id!==a.order_id&&Math.abs(Date.parse(r.at)-Date.parse(d.purchased_at))<=LIMITS.duplicateHours*3600000);
   if(twin){const other=allOrders.get(twin.order_id);add({id:'7:'+[a.order_id,twin.order_id].sort().join(':')+':'+a.website_id,check:7,tone:'org',title:'אולי הזמנה כפולה',line:`הלקוח הזמין את **${siteName}** פעמיים תוך ${LIMITS.duplicateHours} שעות`,...b,
    chips:[{label:'הזמנה',value:String(o.number)},{label:'הזמנה נוספת',value:String(other?.number||'אחרת')},{label:'אתר',value:siteName,key:true}],why:'כדאי לוודא עם הלקוח שהוא באמת רוצה שתי כתבות באותו אתר.'});}
   // Check 8: this customer already has a published article on this site.
   const before=published.find(p=>p.user_id===a.user_id&&p.website_id===a.website_id);
-  if(before)add({id:'8:'+a.id,check:8,tone:'org',title:'כבר פורסם באתר הזה',line:`ללקוח של הזמנה **${o.number}** כבר יש כתבה שפורסמה ב**${siteName}**`,...b,
-   chips:[{label:'פורסמה',value:israelDate(before.at).split('-').reverse().slice(0,2).join('.')},{label:'אתר',value:siteName,key:true}],why:'קישור נוסף לאותו דומיין מאותו אתר שווה פחות. כדאי לבדוק עם הלקוח.'});
+  if(before)addLine({id:'8:'+key,check:8,tone:'org',title:'כבר פורסם באתר הזה',line:`ללקוח של הזמנה **${o.number}** כבר יש כתבה שפורסמה ב**${siteName}**`,...b,
+   chips:[{label:'פורסמה',value:israelDate(before.at).split('-').reverse().slice(0,2).join('.')},{label:'אתר',value:siteName,key:true}],why:'קישור נוסף לאותו דומיין מאותו אתר שווה פחות. כדאי לבדוק עם הלקוח.'},o,siteName,{net:0,cost:0,pub:0,list:0});
   // Check 9: the site is paused, archived or inactive now.
-  if(w&&(!w.active||w.archived_at||w.paused))add({id:'9:'+a.id,check:9,tone:'red',title:'האתר לא פעיל',line:`הזמנה **${o.number}** כוללת את **${siteName}**, שלא פעיל עכשיו`,...b,
-   chips:[{label:'מצב האתר',value:w.archived_at?'בארכיון':'לא פעיל',key:true}],why:'לבדוק מול הספק אם אפשר לפרסם, או להציע ללקוח אתר אחר.'});
+  if(w&&(!w.active||w.archived_at||w.paused))addLine({id:'9:'+key,check:9,tone:'red',title:'האתר לא פעיל',line:`הזמנה **${o.number}** כוללת את **${siteName}**, שלא פעיל עכשיו`,...b,
+   chips:[{label:'מצב האתר',value:w.archived_at?'בארכיון':'לא פעיל',key:true}],why:'לבדוק מול הספק אם אפשר לפרסם, או להציע ללקוח אתר אחר.'},o,siteName,{net:0,cost:0,pub:0,list:0});
   // Check 10: the list price went up after the order, and this customer got the old one.
   if(Number.isFinite(Number(d.list_price_cents))&&w&&Number(w.price)>Number(d.list_price_cents)&&d.price_source!=='personal')
-   add({id:'10:'+a.id,check:10,tone:'org',title:'המחיר עלה אחרי ההזמנה',line:`מחיר **${siteName}** עלה אחרי הזמנה **${o.number}**`,...b,
-    chips:[{label:'במחירון בזמן ההזמנה',value:ils(Number(d.list_price_cents))},{label:'במחירון עכשיו',value:ils(Number(w.price)),key:true}],why:'ההזמנה נקלטה במחיר הישן. כדאי לוודא שהעלות לספק עדיין משאירה רווח.'});
+   addLine({id:'10:'+key,check:10,tone:'org',title:'המחיר עלה אחרי ההזמנה',line:`מחיר **${siteName}** עלה אחרי הזמנה **${o.number}**`,...b,
+    chips:[{label:'במחירון בזמן ההזמנה',value:ils(Number(d.list_price_cents))},{label:'במחירון עכשיו',value:ils(Number(w.price)),key:true}],why:'ההזמנה נקלטה במחיר הישן. כדאי לוודא שהעלות לספק עדיין משאירה רווח.'},o,siteName,{net:0,cost:0,pub:0,list:0});
  }
 
  // Orders: payment, totals, size, new customer, credit and invoice details (checks 4, 5, 6, 11, 12, 13, 14).
@@ -168,11 +187,16 @@ export async function maybeRunAnomalyCheck(ai:()=>Promise<AiRun|null>){
 export async function anomalyView(){
  const run:AnomalyRun|null=await setting(KEY,null);
  if(!run||run.status==='running'&&!run.items?.length)return null;
- return {ran_at:run.ran_at,date:run.date,checked:run.checked,source:run.source,items:(run.items||[]).filter(x=>!run.dismissed?.includes(x.id)),dismissed:run.dismissed?.length||0};
+ // A run saved before 03.12.2026 kept one finding per article, so two articles on the same site showed twice: show it once.
+ const seen=new Set<string>();
+ const items=(run.items||[]).filter(x=>{if(run.dismissed?.includes(x.id))return false;const k=[x.check,x.order_id,x.site,x.line].join('|');if(seen.has(k))return false;seen.add(k);return true;});
+ return {ran_at:run.ran_at,date:run.date,checked:run.checked,source:run.source,items,dismissed:run.dismissed?.length||0};
 }
 export async function dismissAnomaly(id:string,undo=false){
  const run:AnomalyRun|null=await setting(KEY,null);assert(run&&run.items?.some(x=>x.id===id),'החריג לא נמצא',404);
- const dismissed=undo?run.dismissed.filter(x=>x!==id):[...new Set([...(run.dismissed||[]),id])];
+ // Also the hidden copies of the same finding in an older run (see anomalyView).
+ const f=run.items.find(x=>x.id===id)!,same=run.items.filter(x=>x.check===f.check&&x.order_id===f.order_id&&x.site===f.site&&x.line===f.line).map(x=>x.id);
+ const dismissed=undo?run.dismissed.filter(x=>!same.includes(x)):[...new Set([...(run.dismissed||[]),...same])];
  await saveSetting(KEY,{...run,dismissed});
  return anomalyView();
 }
