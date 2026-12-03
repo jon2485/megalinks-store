@@ -38,10 +38,22 @@ function isAgencyPath(rest:string[]){
     if(rest[0]!=='customers'||!rest[1]||rest[1].length>200||rest.length>3)return false;
     return rest.length===2||agencyCustomerTabs.has(rest[2]);
 }
+// "האתרים שלי" (seller area, owner approved 03.12.2026): /purchased/selling[/section] and /purchased/selling/sites/<id>[/tab].
+const sellerSections=new Set(['new','sites','articles','reports','payments','exchanges','requests','settings','help']);
+function isSellerPath(rest:string[]){
+    if(!rest.length)return true;
+    if(!sellerSections.has(rest[0]))return false;
+    if(rest.length===1)return true;
+    if(rest[0]==='reports')return rest.length===2&&rest[1]==='year';
+    if(rest[0]==='requests')return rest.length===2&&rest[1]==='updates';
+    if(rest[0]!=='sites'||!rest[1]||rest[1].length>200||rest.length>3)return false;
+    return rest.length===2||['articles','details'].includes(rest[2]);
+}
 export function isWorkspacePath(parts:string[]) {
     if(parts.length===1)return privateRoots.has(parts[0]);
     // The agency centre: /purchased/agency[/section] and /purchased/agency/customers/<id>[/tab] (design/agency-dashboard/spec.md).
     if(parts[0]==='purchased'&&parts[1]==='agency')return isAgencyPath(parts.slice(2));
+    if(parts[0]==='purchased'&&parts[1]==='selling')return isSellerPath(parts.slice(2));
     // The admin's read-only view of a customer's centre: /admin-agency-view/<user>[/section...] (owner's decision 4).
     if(parts[0]==='admin-agency-view'&&parts[1]&&parts[1].length<=200)return isAgencyPath(parts.slice(2));
     if(parts.length===3&&parts[1]&&parts[1].length<=200){
@@ -64,6 +76,7 @@ const customerTitles:Record<string,string>={offers:'מבצעים וחבילות'
 export function customerPageTitle(view:string){
     if(customerTitles[view])return customerTitles[view];
     if(view.startsWith('purchased/agency'))return 'מרכז הלקוחות';
+    if(view.startsWith('purchased/selling'))return 'האתרים שלי';
     if(view.startsWith('purchased/articles/order/'))return 'פירוט הזמנה';
     if(view.startsWith('order-confirmed/'))return 'אישור הזמנה';
     if(/^article\/[^/]+\/ai$/.test(view))return 'כתיבה בעזרת AI';

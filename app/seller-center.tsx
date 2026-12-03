@@ -79,7 +79,7 @@ export default function SellerCenter({ctx,view}:{ctx:Ctx;view:string}){
  const siteForm=(title:string,site?:Site)=>{const modal:Row={title,description:'פרטי האתר והפרסום',kind:'seller'};const register=(guard:(()=>boolean)|null)=>{modal.beforeClose=guard;};modal.render=(close:()=>void)=><SiteForm ctx={ctx} site={site} close={close} onDismissGuard={register}/>;ctx.open(modal);};
  useEffect(()=>{if(section==='new'&&data){ctx.go(BASE);siteForm('הוספת אתר');}},[section,!!data]);// eslint-disable-line react-hooks/exhaustive-deps
  const seenKey='sx-seen-'+(ctx.user?.id||''),[seen,setSeen]=useState(0);
- useEffect(()=>{try{setSeen(Number(localStorage.getItem(seenKey)||0));}catch{}},[seenKey]);
+ useEffect(()=>{let v=0;try{v=Number(localStorage.getItem(seenKey)||0);}catch{}setSeen(v||Date.now()-7*86400000);},[seenKey]);
  const markSeen=()=>{const t=Date.now();setSeen(t);try{localStorage.setItem(seenKey,String(t));}catch{}};
  const pending:Row[]=pendingState.data?.articles||[];
  const updates=useMemo(()=>data?buildUpdates(data,pending,sites):[],[data,pendingState.data]);// eslint-disable-line react-hooks/exhaustive-deps
@@ -94,7 +94,7 @@ export default function SellerCenter({ctx,view}:{ctx:Ctx;view:string}){
  const activeCount=sites.filter(s=>siteState(s).live).length;
  const waiting=pending.filter(r=>!r.cancel_pending&&!r.link_review).length;
  const reqPending=(data.requests||[]).filter((r:Row)=>r.status==='pending').length;
- const newUpdates=updates.filter(u=>u.at>seen).length;
+ const newUpdates=updates.filter(u=>u.at>seen&&u.tone).length;
  const counts:Record<string,[number,string?]>={sites:[sites.length],articles:[waiting,'#c2410c'],requests:[reqPending+newUpdates,'#c2410c']};
  const missingInvoice=(data.statements||[]).filter((s:Row)=>['awaiting_invoice','rejected'].includes(s.status)).length;
  const badge=key==='sites'?activeCount?<span className="xs-badge">{activeCount} פעילים</span>:null
@@ -167,6 +167,7 @@ function buildUpdates(data:Row,pending:Row[],sites:Site[]):Update[]{
   else if(s.status==='paid')out.push({key:'s'+s.id,group:'pay',at,title:<>התשלום על {monthName(s.month)} הועבר: <bdi>{ils(s.total??s.net)}</bdi></>,btn:{label:'לפירוט התשלום',to:BASE+'/payments'}});}
  return out.sort((a,b)=>b.at-a.at);
 }
+function pickUpdates(all:Update[]){const out:Update[]=[];for(const g of ['sites','links','pay'] as const){const u=all.find(x=>x.group===g);if(u)out.push(u);}for(const u of all){if(out.length>=4)break;if(!out.includes(u))out.push(u);}return out.sort((a,b)=>b.at-a.at);}
 const relDay=(at:number)=>{const d=daysSince(new Date(at).toISOString());return d===0?'היום':d===1?'אתמול':ddmm(new Date(at).toISOString());};
 function UpdateBtn({ctx,btn,className}:{ctx:Ctx;btn:NonNullable<Update['btn']>;className:string}){
  if(btn.url)return <a href={btn.url} target="_blank" rel="noopener noreferrer" className={className}>{btn.label}</a>;
@@ -179,15 +180,17 @@ function Overview({sh}:{sh:Shared}){
  const {ctx,data,sites,pending,thisMonth,updates}=sh;
  const [field,setField]=useState<'net'|'count'>('net');
  const pubs:Row[]=data.publications||[],monthNet=pubs.reduce((n,r)=>n+(Number(r.unit_fee)||0),0);
- const active=sites.filter(s=>siteState(s).live).length,inReview=sites.filter(s=>siteState(s).pending).length;
+ const active=sites.filter(s=>siteState(s).live).length,inReview=sites.filter(s=>siteState(s).pending).length,fix=sites.filter(s=>siteState(s).rejected).length;
  const open=pending.filter(r=>!r.cancel_pending&&!r.link_review),bySite=new Set(open.map(r=>r.website_id)).size;
  const statements:Row[]=data.statements||[];
  type Task={bg:string;fg:string;Icon:React.ElementType;t:React.ReactNode;s:React.ReactNode;btn:string;to:string;tag?:string};
  const tasks:Task[]=[];
- for(const r of [...open].sort((a,b)=>String(a.sent_at).localeCompare(String(b.sent_at)))){const d=daysSince(r.sent_at),late=d>=2;tasks.push({bg:late?'#fff4e5':'#eef5ff',fg:late?'#b45309':'#1467cf',Icon:late?Clock:FileText,t:late?`כתבה מחכה לפרסום כבר ${d} ימים`:'כתבה חדשה מחכה לפרסום',s:<>{r.site_name} · {r.title||'כתבה'}</>,btn:'דיווח פרסום',to:BASE+'/articles',tag:late?'מתעכבת':undefined});}
+ const later:Task[]=[];
+ for(const r of [...open].sort((a,b)=>String(a.sent_at).localeCompare(String(b.sent_at)))){const d=daysSince(r.sent_at),late=d>=2;(late?tasks:later).push({bg:late?'#fff4e5':'#eef5ff',fg:late?'#b45309':'#1467cf',Icon:late?Clock:FileText,t:late?`כתבה מחכה לפרסום כבר ${d} ימים`:'כתבה חדשה מחכה לפרסום',s:<>{r.site_name} · {r.title||'כתבה'}</>,btn:'דיווח פרסום',to:BASE+'/articles',tag:late?'מתעכבת':undefined});}
  for(const r of pending.filter(r=>r.link_review?.status==='rejected'))tasks.push({bg:'#fdecec',fg:'#c2262e',Icon:Link2,t:'הקישור לא אושר',s:<>{r.title||'כתבה'} · {r.link_review.note||'צריך לשלוח קישור מתוקן'}</>,btn:'שליחת קישור מתוקן',to:BASE+'/articles'});
  for(const s of statements.filter(s=>['awaiting_invoice','rejected'].includes(s.status)))tasks.push({bg:'#eef5ff',fg:'#1467cf',Icon:Upload,t:s.status==='rejected'?`החשבונית על ${monthName(s.month)} לא אושרה`:`${monthName(s.month)} נסגר. צריך להעלות חשבונית`,s:<><bdi>{ils(s.net)}</bdi> לפני מע״מ · {(s.publications||[]).length} פרסומים</>,btn:s.status==='rejected'?'העלאת חשבונית מתוקנת':'העלאת חשבונית',to:BASE+'/payments'});
  for(const s of sites.filter(s=>siteState(s).rejected))tasks.push({bg:'#fdecec',fg:'#c2262e',Icon:RotateCcw,t:'האתר חזר אליך לתיקון',s:<><bdi dir="ltr">{host(s.url)}</bdi>{s.request?.note?' · הערת המנהל: '+s.request.note:''}</>,btn:'שליחת תיקון',to:BASE+'/requests'});
+ tasks.push(...later);
  const shown=tasks.slice(0,3),more=tasks.length-shown.length;
  // 12 months: closed months from the statements, the current month from this month's publications.
  const months=Array.from({length:12},(_,i)=>shift(thisMonth,i-11));
@@ -201,7 +204,7 @@ function Overview({sh}:{sh:Shared}){
    <Link ctx={ctx} to={BASE+'/reports'}><small>הכנסה ב{monthName(thisMonth)}</small><b><bdi>{ils(monthNet)}</bdi></b><em>לפני מע״מ · {pubs.length===1?'פרסום מאומת אחד':pubs.length+' פרסומים מאומתים'}</em></Link>
    <Link ctx={ctx} to={BASE+'/articles'}><small>ממתינות לפרסום</small><b style={open.length?{color:'#c2410c'}:undefined}>{open.length}</b><em>{open.length?(bySite===1?'באתר אחד':`ב־${bySite} אתרים`)+' · הגיעו במייל':'אין כתבות שממתינות'}</em></Link>
    <Link ctx={ctx} to={BASE+'/reports'}><small>פורסמו החודש</small><b>{pubs.length}</b><em>{pubs.length?<><bdi>{ils(Math.round(monthNet/pubs.length))}</bdi> בממוצע לכתבה</>:'עדיין אין פרסומים החודש'}</em></Link>
-   <Link ctx={ctx} to={BASE+'/sites'}><small>אתרים פעילים</small><b>{active}<small className="xs-of">/{sites.length}</small></b><em>{inReview?(inReview===1?'אחד בבדיקת מנהל':inReview+' בבדיקת מנהל'):'כל האתרים שלך'}</em></Link>
+   <Link ctx={ctx} to={BASE+'/sites'}><small>אתרים פעילים</small><b>{active}<small className="xs-of">/{sites.length}</small></b><em>{inReview?(inReview===1?'אחד בבדיקת מנהל':inReview+' בבדיקת מנהל'):fix?(fix===1?'אחד צריך תיקון':fix+' צריכים תיקון'):'כל האתרים שלך'}</em></Link>
   </div>
   <div className="mn-grid">
    <section className="mn-card"><header><h3>מה מחכה לך</h3>{tasks.length>1&&<Link ctx={ctx} to={BASE+'/articles'}>לכל {tasks.length} המשימות<ChevronLeft size={15}/></Link>}</header>
@@ -210,7 +213,7 @@ function Overview({sh}:{sh:Shared}){
     {more>0&&<p className="mn-more">ועוד {more} משימות</p>}
    </section>
    <section className="mn-card"><header><h3>עדכונים אחרונים</h3><Link ctx={ctx} to={BASE+'/requests/updates'}>לכל העדכונים<ChevronLeft size={15}/></Link></header>
-    {updates.length?updates.slice(0,4).map(u=><div key={u.key} className="mn-pub"><span className="mn-ok"><Check size={15}/></span><span className="mn-t"><b>{u.title}</b><small>{u.site?<><bdi dir="ltr">{host(u.site)}</bdi> · </>:null}{relDay(u.at)}</small></span>{u.btn&&(u.btn.url?<a href={u.btn.url} target="_blank" rel="noopener noreferrer">{u.btn.label}<ChevronLeft size={15}/></a>:<Link ctx={ctx} to={u.btn.to||BASE+'/requests/updates'}>{u.btn.label}<ChevronLeft size={15}/></Link>)}</div>):<p className="ag-muted">עדיין אין עדכונים.</p>}
+    {updates.length?pickUpdates(updates).map(u=><div key={u.key} className="mn-pub"><span className="mn-ok"><Check size={15}/></span><span className="mn-t"><b>{u.title}</b><small>{u.site?<><bdi dir="ltr">{host(u.site)}</bdi> · </>:null}{relDay(u.at)}</small></span>{u.btn&&(u.btn.url?<a href={u.btn.url} target="_blank" rel="noopener noreferrer">{u.btn.label}<ChevronLeft size={15}/></a>:<Link ctx={ctx} to={u.btn.to||BASE+'/requests/updates'}>{u.btn.label}<ChevronLeft size={15}/></Link>)}</div>):<p className="ag-muted">עדיין אין עדכונים.</p>}
    </section>
   </div>
   {!sh.managedOnly&&<section className="mn-card s8 xs-pay"><div className="sd-pay"><div><h3>התשלום הבא</h3><p className="xs-p">על הפרסומים של {monthName(thisMonth)}</p></div><div className="sd-pay-amt"><strong><bdi>{ils(monthNet)}</bdi></strong><span>עד {payBy}</span></div>
@@ -455,7 +458,7 @@ function YearReport({sh}:{sh:Shared}){
 // ---------- payments ----------
 function Payments({sh}:{sh:Shared}){
  const {ctx,data,sites,thisMonth}=sh,statements:Row[]=data.statements||[];
- const [f,setF]=useState('all'),[open,setOpen]=useState<string>(()=>statements.find(s=>['awaiting_invoice','rejected'].includes(s.status))?.id||''),[invoiceFor,setInvoiceFor]=useState<Row|null>(null);
+ const [f,setF]=useState('all'),[open,setOpen]=useState<string>(()=>statements.find(s=>['awaiting_invoice','rejected'].includes(s.status))?.id||''),[invoiceFor,setInvoiceFor]=useState<Row|null>(null),[showAll,setShowAll]=useState('');
  const cur:Row={id:'open',month:thisMonth,net:(data.publications||[]).reduce((n:number,r:Row)=>n+(Number(r.unit_fee)||0),0),publications:data.publications||[],status:'open'};
  const all=[...(statements.some(s=>s.month===thisMonth)?[]:[cur]),...statements].sort((a,b)=>{const pri=(s:Row)=>['awaiting_invoice','rejected'].includes(s.status)?0:1;return pri(a)-pri(b)||b.month.localeCompare(a.month);});
  const needs=statements.filter(s=>['awaiting_invoice','rejected'].includes(s.status)),paidRows=statements.filter(s=>s.status==='paid');
@@ -490,7 +493,8 @@ function Payments({sh}:{sh:Shared}){
    {s.status==='rejected'&&s.review_note&&<p className="xp-note"><CircleAlert size={16}/> הערת המנהל: {s.review_note}</p>}
    {isOpen&&<>{s.status!=='open'&&stepsFor(s)}{s.vat!=null&&s.total!=null&&<p className="xp-vat"><bdi>{ils(s.net)}</bdi> + מע״מ <bdi>{ils(s.vat)}</bdi> = <b><bdi>{ils(s.total)}</bdi></b></p>}
     <div className="xp-det"><div className="xp-dh"><span>פירוט הפרסומים ב{monthName(s.month)}</span><span>{pubs.length} פרסומים · {ils(s.net)} לפני מע״מ</span></div>
-     {pubs.map(p=>{const site=siteOfPub(sites,p);return <div key={p.id} className="xp-dr"><span><b>{p.title}</b>{site?<UrlFull url={site.url} className="xp-site"/>:<small>{p.site_name}</small>}</span>{p.url?<a className="xs-url" href={href(p.url)} target="_blank" rel="noopener noreferrer"><ExternalLink size={13}/> לכתבה</a>:<span/>}<span>{ddmm(p.date)}</span><b><bdi>{p.unit_fee!=null?ils(p.unit_fee):'—'}</bdi></b></div>;})}
+     {(showAll===s.id?pubs:pubs.slice(0,3)).map(p=>{const site=siteOfPub(sites,p);return <div key={p.id} className="xp-dr"><span><b>{p.title}</b>{site?<UrlFull url={site.url} className="xp-site"/>:<small>{p.site_name}</small>}</span>{p.url?<a className="xs-url" href={href(p.url)} target="_blank" rel="noopener noreferrer"><ExternalLink size={13}/> לכתבה</a>:<span/>}<span>{ddmm(p.date)}</span><b><bdi>{p.unit_fee!=null?ils(p.unit_fee):'—'}</bdi></b></div>;})}
+     {pubs.length>3&&showAll!==s.id&&<p className="xp-more">ועוד {pubs.length-3} פרסומים · <button type="button" className="xs-url" onClick={()=>setShowAll(s.id)}>הצגת הכול</button></p>}
      {!pubs.length&&<p className="xp-more">אין פרסומים מאומתים בחודש הזה.</p>}</div></>}
   </article>;})}
   <section className="xp-bank"><span className="xp-ic"><Landmark size={20}/></span><span className="xp-nm"><b>{payout?<>התשלום יועבר ל: {bank?'בנק '+bank.replace(/^בנק\s*/,''):'החשבון שהגדרת'}{acct?<> · חשבון <bdi dir="ltr">••••{acct.slice(-3)}</bdi></>:null}</>:'עוד לא הוגדרו פרטי קבלת תשלום'}</b><small>{payout?(data.profile?.payout_approved?<Chip t="ok">אושר</Chip>:<Chip t="wait">בבדיקת מנהל</Chip>):'בלי פרטי חשבון אי אפשר להעביר תשלום'}</small></span><Link ctx={ctx} to={BASE+'/settings'} className="xs-url">{payout?'שינוי בהגדרות':'הגדרת פרטי תשלום'}</Link></section>

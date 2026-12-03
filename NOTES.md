@@ -2964,3 +2964,10 @@ Owner: "הגיע אבל לא מיושר לעברית. והתמונה עצמה ל
 - **API**: GET/PATCH `me/mail-prefs`.
 - **בדיקות**: `tests/mail-prefs.mjs` (42), `tests/mail-prefs-route.mjs` (32, צריך `npm run build`). עוברות גם: resend-email, admin-mail-delete, mail-file-recall, price-quotes, payment-audit, supplier-privacy, ארבע בדיקות השער.
 - **ידוע ולא קשור:** `tests/supplier-thread.mjs` נכשל גם בלי השינוי (ה-fixture שלו חסר exports).
+
+## 03.12.2026 — "האתרים שלי" כאזור ניהול מלא (branch claude/my-sites-area-20261203)
+- הוחלט: הבעלים אישר 8 הדמיות (/mnt/project-files/my-sites-area/mockups/). המסך בנוי על מסגרת ניהול הלקוחות (ax-*), CSS ההדמיות הועבר ל-app/seller-center.css תחת .sx.
+- קבצים: app/seller-center.tsx (חדש, כל המסכים), app/seller-center.css, lib/customer-sellers.ts (selling/settings, selling/terms, selling/requests/cancel, סינון כתבות לפי אתר/חודש + link_review), lib/seo.ts (נתיבי /purchased/selling/*), app/workspace.tsx + app/client-hub.tsx (ניתוב), app/seller-workspace.tsx (exports).
+- ספק בלי אתרים עדיין רואה את דף הנחיתה הישן (SellerWorkspace).
+- לא גמור: SELLER_TERMS_VERSION ריק עד שהתקנון סופי (טיוטה: /mnt/project-files/my-sites-area/terms/); אחרי זה עמוד תקנון ותיבת אישור.
+- לפני העלאה: אין שאריות זמניות (נתוני הדמה לצילומים נמצאים מחוץ לריפו).
