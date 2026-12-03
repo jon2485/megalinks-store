@@ -220,8 +220,10 @@ ${v.budget_ils?`<div style="font-size:15px;line-height:1.7;color:#d4eaf4;font-fa
 <td valign="middle" align="left"><span style="display:inline-block;padding:7px 14px;border-radius:999px;background:#eff7fd;border:1px solid #cfe5ef;font-family:${F};font-size:14px;font-weight:700;color:#075b9b;white-space:nowrap">${pill}</span></td>
 </tr></table></td></tr>
 <tr><td style="padding:30px 32px 8px">
-<h1 style="margin:0 0 8px;font-family:${F};font-size:28px;line-height:1.3;font-weight:700;color:${navy}">${reminder?'ההצעה שלך בתוקף לעוד 24 שעות':(v.revised?'הצעת מחיר מתוקנת':'הצעת מחיר')+(v.domain?' לאתר <span dir="ltr">'+e(v.domain)+'</span>':'')}</h1>
-<p style="margin:0;font-family:${F};font-size:17px;line-height:1.6;color:${copy}">שלום ${e(name||'')}, ${reminder?'קיבלת מאיתנו הצעת מחיר מס׳ '+e(v.number)+' ועוד לא אישרת אותה.':v.revised?'מצורפת ההצעה המתוקנת, לבקשתך. ההצעה הקודמת אינה תקפה עוד.':'זו ההצעה שהכנו עבורך.'}</p>
+<h1 style="margin:0 0 ${v.domain?'2px':'14px'};font-family:${F};font-size:26px;line-height:1.3;font-weight:700;color:${navy}">${reminder?'ההצעה שלך בתוקף לעוד 24 שעות':v.revised?'הצעת מחיר מתוקנת':'הצעת מחיר'}</h1>
+${v.domain?`<div style="margin:0 0 18px;font-family:${F};font-size:17px;line-height:1.5;font-weight:700;color:${copy}">לאתר <span dir="ltr" style="color:${blue}">${e(v.domain)}</span></div>`:''}
+<p style="margin:0;font-family:${F};font-size:16px;line-height:1.7;color:${copy}">שלום ${e(name||'')},<br>${reminder?'קיבלת מאיתנו הצעת מחיר מס׳ '+e(v.number)+' ועוד לא אישרת אותה.':v.revised?'מצורפת ההצעה המתוקנת, לבקשתך.':'זו ההצעה שהכנו עבורך.'}</p>
+${v.revised&&!reminder?`<p style="margin:6px 0 0;font-family:${F};font-size:14px;line-height:1.6;color:${muted}">ההצעה הקודמת אינה תקפה עוד.</p>`:''}
 </td></tr>
 <tr><td style="padding:22px 32px 0"><table role="presentation" dir="rtl" width="100%" cellpadding="0" cellspacing="0" bgcolor="${navy}" style="border-radius:18px;background-color:${navy};background-image:linear-gradient(135deg,#071f42,#0d3a5b)"><tr><td style="padding:24px 26px;font-family:${F}">
 ${card}
