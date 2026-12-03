@@ -53,7 +53,7 @@ try{
   r=await req('/api/supplier/'+tok,{method:'POST',headers:{Origin:origin},body:'{}'});check(r.status!==303&&r.status!==401,'supplier can send the published link signed out');
   check(supplierTokenPath('/supplier-invoice/'+tok,'GET')&&!supplierTokenPath('/supplier/x','GET')&&!supplierTokenPath('/supplier-workspace','GET')&&!supplierTokenPath('/api/supplier/'+tok+'/x','POST')&&!supplierTokenPath('/supplier/'+tok,'POST'),'supplier token paths are exact');
   check(!signupPublicPath('/admin')&&!signupPublicPath('/catalogx')&&signupPublicPath('/knowledge/a-b'),'public path list is exact');
-  check(signupPublicPath('/cart')&&!signupPublicPath('/checkout')&&!signupPublicPath('/cartx'),'signed-out cart page opens, payment does not (owner 03.12.2026)');
+  check(signupPublicPath('/offers')&&signupPublicPath('/cart')&&!signupPublicPath('/checkout')&&!signupPublicPath('/cartx'),'signed-out cart page opens, payment does not (owner 03.12.2026)');
   check(signupPublicPath('/homepage/scrollcraft.js')&&signupPublicPath('/homepage/logos/g1.png')&&!signupPublicPath('/homepage')&&!signupPublicPath('/homepagex/a.js'),'home page files are readable without signing in');
   // new person: terms first, nothing opened before accepting
   r=await google('dana@gmail.com');check(r.status===303&&r.headers.get('location')==='/__staging/google/terms','new person goes to the terms step');

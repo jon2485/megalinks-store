@@ -369,6 +369,12 @@ async function handle(r: Request,access:ResponseAccess) {
         const pricing_version=await pricingVersion(),pricing=await pricingContext(viewer?.id),meta=managing?await catalogPricingMeta():{};
         return response({ websites: (await all(managing ? `SELECT w.*,COALESCE(json_extract(w.data,'$.supplier_email'),(SELECT json_extract(r.data,'$.email') FROM records r WHERE r.id=json_extract(w.data,'$.supplier_id') AND r.kind='supplier'),'') AS supplier_email,COALESCE((SELECT sent_count FROM supplier_dispatch_counters c WHERE c.website_id=w.id AND c.demo=0),0) AS sent_real,COALESCE((SELECT sent_count FROM supplier_dispatch_counters c WHERE c.website_id=w.id AND c.demo=1),0) AS sent_demo FROM websites w WHERE json_extract(w.data,'$.archived_at') IS NULL ORDER BY dr DESC,name` : 'SELECT * FROM websites WHERE active=1 ORDER BY dr DESC,name')).map(w => managing ? ({ ...parse(w), ...websitePricing({ ...parse(w), price: w.price }),pricing_hints:Object.fromEntries((meta as Row).pricing_tiers.map((t:Row)=>{const fixed=(meta as Row).pricing_overrides.find((o:Row)=>o.owner_id===t.id&&o.website_id===w.id);return ['tier_'+t.id+'_ils',{calculated:customerPrice(parse(w)!,t,undefined,fixed?.price).customer_normal_price_cents,discount:t.discount_bps/100}];})),...Object.fromEntries((meta as Row).pricing_tiers.map((t:Row)=>['tier_'+t.id+'_ils',((meta as Row).pricing_overrides.find((o:Row)=>o.owner_id===t.id&&o.website_id===w.id)?.price??null)===null?'':(meta as Row).pricing_overrides.find((o:Row)=>o.owner_id===t.id&&o.website_id===w.id).price/100])) }) : pricedSite(w,pricing)), ...meta, pricing_version, ...(managing?{source: { count: 1186, date: '2026-10-04', url: 'https://ai.buypost.co.il/' }}:{}) });
     }
+    // Owner 03.12.2026: "מבצעים וחבילות" is open to signed-out visitors. They read the active packages, in the same shape a
+    // customer gets (customerSharedRecord); a signed-in request takes the usual path below.
+    if (p[0] === 'records' && p[1] === 'bundle' && !p[2] && method === 'GET') {
+        let viewer:Row|undefined;try{viewer=await actor();}catch(e){if(!(e instanceof ApiError)||e.status!==401)throw e;}
+        if(!viewer)return response({records:(await all("SELECT r.*,'' AS user_name FROM records r WHERE kind='bundle' ORDER BY updated DESC LIMIT 1000")).map(row=>customerSharedRecord(row,'bundle')).filter((row:Row)=>row.active!==false)});
+    }
     if (p[0] === 'payment-callback' && method === 'POST') {
         const raw = await r.text();
         assert(raw.length < 10000, 'הבקשה גדולה מדי', 413);
