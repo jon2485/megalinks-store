@@ -6,7 +6,7 @@ import {resolve,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
-const ids=['terms','privacy','cancellation','supply','accessibility','cookies'];
+const ids=['terms','privacy','cancellation','supply','accessibility','cookies','supplier-terms'];
 const out={};
 for(const id of ids){
  const file=resolve(root,'design/legal/drafts',id+'.md');

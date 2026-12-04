@@ -62,6 +62,18 @@ function SiteAv({site,size=36}:{site:Site;size?:number}){const [failed,setFailed
 const NAV:[string,string,React.ElementType][]=[['overview','ראשי',LayoutDashboard],['new','הוספת אתר',Plus],['sites','האתרים שלי',Globe],['articles','כתבות לפרסום',FileText],['reports','דוחות חודשיים',ChartColumn],['payments','תשלומים',Wallet],['exchanges','החלפות',ArrowLeftRight],['requests','בקשות ועדכונים',Bell]];
 const TITLES:Record<string,[string,React.ElementType,string]>={overview:['ראשי',LayoutDashboard,'כל מה שקורה באתרים שלך: כתבות שמחכות לך, הכנסות ותשלומים'],sites:['האתרים שלי',Globe,'כל האתרים שלך, המצב שלהם בקטלוג וכמה הם מכניסים'],articles:['כתבות לפרסום',FileText,'הכתבות מגיעות למייל. אחרי הפרסום, מדווחים כאן את הקישור לכתבה'],reports:['דוחות חודשיים',ChartColumn,'מה פורסם וכמה הרווחת, לפי חודש ולפי שנה. לשימוש שלך ולרואה החשבון'],payments:['תשלומים',Wallet,'בסוף כל חודש מעלים חשבונית, ואחרי אישור התשלום מועבר עד ה־10 בחודש הבא'],exchanges:['החלפות',ArrowLeftRight,'הפרסומים שלך במסגרת החלפה'],requests:['בקשות ועדכונים',Bell,'שני דברים במקום אחד: מה שביקשת מאיתנו, ומה שקרה באתרים שלך'],settings:['הגדרות',SettingsIcon,'הפרטים שלך כספק: לאן מעבירים לך כסף, ומה כתוב בחשבונית'],help:['עזרה ושאלות נפוצות',CircleHelp,'כל מה שצריך לדעת כדי לפרסם, לדווח ולקבל תשלום בזמן']};
 
+// Supplier terms (owner 04.12.2026): the version the seller still has to accept, or '' when accepted / not required.
+export const termsDue=(data:Row|null|undefined)=>{const p=data?.profile;return p?.terms_required&&p.terms_version!==p.terms_required?String(p.terms_required):'';};
+function TermsCard({ctx,version}:{ctx:Ctx;version:string}){
+ const [agree,setAgree]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ const accept=async()=>{if(busy)return;if(!agree){setError('יש לסמן את תיבת האישור');return;}setBusy(true);setError('');try{await ctx.run(()=>api('selling/terms','POST',{version}),'תקנון הספקים אושר');}catch(e){setError((e as Error).message);}finally{setBusy(false);}};
+ return <section className="mn-card sx-terms" role="region" aria-labelledby="sx-terms-t"><span className="sx-terms-ic" aria-hidden="true"><FileText size={22}/></span><div className="sx-terms-tx">
+  <b id="sx-terms-t">תקנון הספקים פורסם, נשמח לאישורך</b>
+  <small>התקנון נועד לעבודה תקינה, שקופה ומשותפת בינך לבין מגה לינקס: מה מתחייבים בפרסום, איך שומרים על הכתבות והקישורים ומתי מקבלים תשלום. <a href="/supplier-terms" target="_blank" rel="noopener">לקריאת התקנון המלא</a></small>
+  <label className="sx-terms-ok"><input type="checkbox" checked={agree} onChange={e=>{setAgree(e.target.checked);if(e.target.checked)setError('');}} disabled={busy}/><span>אני מסכים/ה לתקנון הספקים ותנאי ההתקשרות של Mega Links, גרסה <bdi>{version}</bdi>, לרבות תנאי הפרסום, שמירת הכתבות והקישורים לשנה לפחות, התשלום, הקיזוז ואי־העקיפה. אני מוסמך/ת להתחייב בשם הספק.</span></label>
+  {error&&<p className="sx-terms-err" role="alert">{error}</p>}
+ </div><button type="button" className="xq-btn p" onClick={accept} disabled={busy}>{busy?'שומר…':'אישור התקנון'}</button></section>;
+}
 type Shared={ctx:Ctx;data:Row;sites:Site[];pending:Row[];pendingLoaded:boolean;thisMonth:string;siteForm:(title:string,site?:Site)=>void;openSite:(s:Site)=>string;updates:Update[];seen:number;markSeen:()=>void;managedOnly:boolean;exchange:boolean};
 
 export default function SellerCenter({ctx,view}:{ctx:Ctx;view:string}){
@@ -76,7 +88,7 @@ export default function SellerCenter({ctx,view}:{ctx:Ctx;view:string}){
  useEffect(()=>{if(!full)return;const root=document.documentElement;root.classList.add('ag-full');return()=>root.classList.remove('ag-full');},[full]);
  useEffect(()=>{setMenu(false);},[view]);
  useEffect(()=>{if(!menu)return;const key=(e:KeyboardEvent)=>{if(e.key==='Escape')setMenu(false);};document.addEventListener('keydown',key);return()=>document.removeEventListener('keydown',key);},[menu]);
- const siteForm=(title:string,site?:Site)=>{const modal:Row={title,description:'פרטי האתר והפרסום',kind:'seller'};const register=(guard:(()=>boolean)|null)=>{modal.beforeClose=guard;};modal.render=(close:()=>void)=><SiteForm ctx={ctx} site={site} close={close} onDismissGuard={register}/>;ctx.open(modal);};
+ const siteForm=(title:string,site?:Site)=>{const modal:Row={title,description:'פרטי האתר והפרסום',kind:'seller'};const register=(guard:(()=>boolean)|null)=>{modal.beforeClose=guard;};modal.render=(close:()=>void)=><SiteForm ctx={ctx} site={site} close={close} onDismissGuard={register} terms={termsDue(data)}/>;ctx.open(modal);};
  useEffect(()=>{if(section==='new'&&data){ctx.go(BASE);siteForm('הוספת אתר');}},[section,!!data]);// eslint-disable-line react-hooks/exhaustive-deps
  const seenKey='sx-seen-'+(ctx.user?.id||''),[seen,setSeen]=useState(0);
  useEffect(()=>{let v=0;try{v=Number(localStorage.getItem(seenKey)||0);}catch{}setSeen(v||Date.now()-7*86400000);},[seenKey]);
@@ -119,6 +131,7 @@ export default function SellerCenter({ctx,view}:{ctx:Ctx;view:string}){
     <div className="ax-actions"><button type="button" className="ax-btn" onClick={()=>siteForm('הוספת אתר')}><Plus size={19}/>הוספת אתר</button></div>
    </header>
    <p className="ax-sub">{sub}</p>
+   {termsDue(data)&&<TermsCard ctx={ctx} version={termsDue(data)}/>}
    <div className="ax-glow"><section className="ag ax-body" key={key+(key==='sites'&&rest[1]?'-site':'')} aria-labelledby="ag-title">
     {key==='overview'?<Overview sh={sh}/>
      :key==='sites'?(rest[1]?<SitePage sh={sh} siteId={decodeURIComponent(rest[1])} tab={rest[2]||''}/>:<SitesList sh={sh}/>)
@@ -621,7 +634,7 @@ function Help({sh}:{sh:Shared}){
     {list.map(([qq,a])=>{const o=open.has(qq)||!!needle;return <div key={qq} className={'xh-q'+(o?' open':'')}><button type="button" className="xh-qs" aria-expanded={o} onClick={()=>toggle(qq)}><b>{qq}</b><span className="xh-chev"><ChevronDown size={18}/></span></button>{o&&<div className="xh-a">{a}</div>}</div>;})}</section>;})}
    {!any&&<p className="ag-muted" style={{padding:18}}>לא נמצאה תשובה. נסו מילה אחרת, או כתבו לנו.</p>}</div>
    <aside className="xh-side"><section className="mn-card xh-card xh-help"><span className="xh-ti"><MessageCircle size={22}/></span><b>לא מצאת תשובה?</b><small>כתוב לנו ונחזור אליך בהקדם, במייל ובמערכת.</small><Link ctx={ctx} to="purchased/support" className="xq-btn p">פנייה לתמיכה</Link></section>
-    <section className="mn-card xh-card"><span className="xh-ti" style={{background:'#f1f5f9',color:'#475569'}}><FileText size={22}/></span><b>תקנון ספקים</b><small>מה מתחייבים כשמוסיפים אתר: זמני פרסום, שנה באוויר, קישורים dofollow ותשלום.</small><span className="xq-btn" aria-disabled="true" title="התקנון יפורסם בקרוב">התקנון יפורסם בקרוב</span></section>
+    <section className="mn-card xh-card"><span className="xh-ti" style={{background:'#f1f5f9',color:'#475569'}}><FileText size={22}/></span><b>תקנון ספקים</b><small>מה מתחייבים כשמוסיפים אתר: זמני פרסום, שנה באוויר, קישורים dofollow ותשלום.</small><a href="/supplier-terms" target="_blank" rel="noopener" className="xq-btn">לקריאת התקנון <ExternalLink size={15}/></a></section>
     <section className="mn-card xh-card"><b className="xh-sm">קיצורי דרך</b><nav className="xh-links">{shortcuts.map(([t,run])=><a key={t} href="#" onClick={e=>{e.preventDefault();run();}}>{t}<ArrowLeft size={14}/></a>)}</nav></section></aside></div>
  </div>;
 }

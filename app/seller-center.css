@@ -287,3 +287,15 @@
 .sx .xh-how .xh-t{margin-bottom:26px}
 .sx .ag-av{overflow:hidden}.sx .ag-av img{width:100%;height:100%;object-fit:cover}.sx button.ax-item{width:100%;background:none;border:0;font:inherit;text-align:right;cursor:pointer}.sx .xh-qs{width:100%;background:none;border:0;font:inherit;text-align:right;cursor:pointer}.sx .xs-hero{width:100%;height:auto;object-fit:cover}
 .sx .xp-more button.xs-url{background:none;border:0;padding:0;font:inherit;cursor:pointer}
+/* Supplier-terms acceptance card (owner 04.12.2026), shown on every screen until the seller accepts. */
+.sx .sx-terms{display:flex;align-items:flex-start;gap:14px;margin:0 0 16px;padding:16px 18px;border:1px solid #bfdbfe;background:#eff6ff}
+.sx .sx-terms-ic{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:#dbeafe;color:#1d4ed8}
+.sx .sx-terms-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.sx .sx-terms-tx b{font-size:15.5px;color:#0f172a}
+.sx .sx-terms-tx small{font-size:13.5px;line-height:1.7;color:#475569}
+.sx .sx-terms-tx a{color:#1d4ed8;font-weight:700;text-decoration:underline;text-underline-offset:2px}
+.sx .sx-terms-ok{display:flex;align-items:flex-start;gap:9px;font-size:13.5px;line-height:1.7;color:#334155;cursor:pointer}
+.sx .sx-terms-ok input{flex:none;width:18px;height:18px;margin-top:3px;accent-color:#1d4ed8;cursor:pointer}
+.sx .sx-terms-err{margin:0;color:#b91c1c;font-size:13px;font-weight:600}
+.sx .sx-terms>.xq-btn{flex:none;align-self:center}
+@media (max-width:700px){.sx .sx-terms{flex-wrap:wrap}.sx .sx-terms>.xq-btn{width:100%;justify-content:center}}

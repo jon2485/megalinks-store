@@ -8,6 +8,7 @@ import {queueMail,sendQueuedMail} from './mail';
 import {type Row,money} from './shared';
 import {normalizeSiteUrl} from './site-application';
 import {supplierPaymentDetails,supplierPaidMail} from './supplier-payment';
+import {LEGAL_CONTENT} from './legal-content.generated';
 import {linkReviewForSupplier} from './supplier-link-review';
 const reply=(data:unknown,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'private, no-store'}});
 const text=(v:unknown,max=1500)=>String(v||'').trim().slice(0,max);
@@ -50,7 +51,7 @@ export const ownMail="lower(trim(COALESCE(json_extract(w.data,'$.supplier_email'
 // "האתרים שלי" management area (owner approved 03.12.2026): the seller's business details for the invoice and the
 // supplier terms they accepted, one record per seller (no new table).
 const settingsId=(userId:string)=>'seller-settings:'+userId;
-export const SELLER_TERMS_VERSION='';
+export const SELLER_TERMS_VERSION=LEGAL_CONTENT['supplier-terms']?.version||'';
 async function sellerSettings(userId:string){const r=await one("SELECT data FROM records WHERE id=? AND kind='seller_settings'",settingsId(userId));const d=r?JSON.parse(r.data||'{}'):{};return {business_name:String(d.business_name||''),business_number:String(d.business_number||''),business_type:d.business_type==='exempt'||d.business_type==='licensed'?d.business_type:'',terms_version:String(d.terms_version||''),terms_at:String(d.terms_at||'')};}
 async function saveSellerSettings(u:Row,patch:Row){const prior=await sellerSettings(u.id),data={...prior,...patch},stamp=now();await stmt("INSERT INTO records(id,kind,user_id,data,created,updated) VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data,updated=excluded.updated",settingsId(u.id),'seller_settings',u.id,JSON.stringify(data),stamp,stamp).run();return data;}
 export async function customerSellerRoutes(r:Request,p:string[],u:Row){

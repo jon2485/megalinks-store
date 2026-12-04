@@ -190,3 +190,7 @@
 .site-journey .journey-upload:focus-within{outline:0!important;border-color:var(--journey-teal);box-shadow:0 0 0 3px #007f8c1f}
 .site-journey .journey-upload .journey-file-input:focus,.site-journey .journey-upload .journey-file-input:focus-visible{outline:0!important}
 .site-journey .journey-upload-symbol{border:1px solid #e1e8ef}
+/* Supplier-terms acceptance on the review step (owner 04.12.2026). */
+.site-journey .journey-terms{display:flex;align-items:flex-start;gap:10px;margin:0 0 14px;padding:12px 14px;border:1px solid #dbe3ef;border-radius:12px;background:#f8fafc;font-size:13.5px;line-height:1.7;color:var(--journey-copy);text-align:right;cursor:pointer}
+.site-journey .journey-terms input{flex:none;width:18px;height:18px;margin-top:3px;accent-color:#1d4ed8;cursor:pointer}
+.site-journey .journey-terms a{color:#1d4ed8;font-weight:700;text-decoration:underline;text-underline-offset:2px}

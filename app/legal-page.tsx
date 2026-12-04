@@ -1,7 +1,7 @@
 'use client';
 import React,{useEffect,useMemo,useState} from 'react';
 import {Accessibility,ChevronDown,Cookie,FileText,Headphones,Info,ListTree,Lock,Phone,RotateCcw,Send,ShieldAlert} from 'lucide-react';
-import {LEGAL_DOCS,legalDoc,type LegalDocId} from '@/lib/legal-docs';
+import {LEGAL_DOCS,CUSTOMER_LEGAL_DOCS,legalDoc,type LegalDocId} from '@/lib/legal-docs';
 import {LEGAL_CONTENT} from '@/lib/legal-content.generated';
 import {parseLegalMarkdown,type LegalInline} from '@/lib/legal-markdown';
 import './legal-page.css';
@@ -42,7 +42,7 @@ export default function LegalPage({id,go}:{id:LegalDocId;go:(view:string)=>void}
    </div>
   </header>
   <nav className="legal-docs" aria-label="המסמכים המשפטיים של האתר">
-   {LEGAL_DOCS.map(item=>{const Icon=DOC_ICON[item.id]||FileText;return <a key={item.id} href={item.path} aria-current={item.id===id?'page':undefined} onClick={event=>{if(!plain(event))return;event.preventDefault();go(item.id);}}><span className="legal-doc-icon"><Icon size={19} aria-hidden="true"/></span><span className="legal-doc-label">{item.label}</span></a>;})}
+   {CUSTOMER_LEGAL_DOCS.map(item=>{const Icon=DOC_ICON[item.id]||FileText;return <a key={item.id} href={item.path} aria-current={item.id===id?'page':undefined} onClick={event=>{if(!plain(event))return;event.preventDefault();go(item.id);}}><span className="legal-doc-icon"><Icon size={19} aria-hidden="true"/></span><span className="legal-doc-label">{item.label}</span></a>;})}
   </nav>
   <div className="legal-layout">
    {sections.length>1&&<aside className="legal-toc" aria-label="תוכן העניינים">
