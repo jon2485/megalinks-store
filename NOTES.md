@@ -2977,3 +2977,9 @@ Owner: "הגיע אבל לא מיושר לעברית. והתמונה עצמה ל
 - לא מופיע בפוטר ובאריחי המסמכים של הלקוחות (`CUSTOMER_LEGAL_DOCS`), רק מ"האתרים שלי".
 - `SELLER_TERMS_VERSION` נלקח מגרסת המסמך (1.0). ספק קיים רואה כרטיס אישור בראש כל מסך ב"האתרים שלי" (`TermsCard`, POST selling/terms). אתר חדש: תיבת סימון בשלב הסיכום של טופס האתר (`accept_terms`), והשרת דוחה בלי אישור.
 - ברירות המחדל שהוצעו (מסומנות בירוק ב-Word) עדיין ממתינות לאישור הבעלים; באתר הן מוצגות כטקסט רגיל. עדכון נוסח = לשנות את ה-md, להעלות גרסה בשורת הסטטוס, ולהריץ את הסקריפט: כל הספקים יתבקשו לאשר מחדש.
+
+## 04.12.2026: Card tile at checkout says "contact us" until the clearing connection is set
+- **Owner:** card payments (PayPlus) are not connected on production yet; customers can pay the owner by card directly. Approved mockup `/mnt/project-files/card-contact-mockup/` ("כן", incl. the ready WhatsApp message).
+- **Code:** `app/purchase-flow.tsx` reads `wallet-topups/config` (`card_enabled`); when off, the card tile is greyed out and not selectable, and its line is the link "לתשלום באשראי צרו קשר" → `wa.me/972507508850` with the text "היי, אני רוצה לשלם באשראי על ההזמנה". A saved draft with card falls back to bank transfer. `app/checkout-payment-tiles.tsx` (new `unavailable` prop), CSS in `app/checkout-payment-refresh.css`. Once the clearing connection is set, the tile works again by itself.
+- **Not changed:** the "להשלמה באשראי" choice when the balance is short (credits tile) still points to card; the server refuses it with a clear message while card is off.
+- **Checked:** browser (mocked API) desktop + phone: card off → tile not selectable, bank transfer stays chosen, link correct, no horizontal scroll, no page errors; card on → tile selectable as before. tsc, cart-checkout-actions, checkout-phone-actions, cart-add-feedback, build pass.
